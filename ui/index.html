@@ -1,0 +1,1531 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0e0f11">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Nightshift">
+<title>Nightshift</title>
+<!-- Satoshi from Fontshare's own servers: its licence does not allow redistributing the font files,
+     so the repo holds none. No 600 weight: semibold maps to 700. Offline, the system font takes over. -->
+<link rel="preconnect" href="https://api.fontshare.com">
+<link rel="preconnect" href="https://cdn.fontshare.com" crossorigin>
+<link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=satoshi@400,500,700,900&display=swap">
+<style>
+
+  /* Layout, radii, type and motion from orbit-crm; colours and components from GitHub Primer (dark). */
+  :root {
+    --bg: #0d1117;
+    --surface: #151b23;
+    --surface-hover: #1a212b;
+    --tile: #0d1117;
+    --inset: #010409;
+    --raised: #212830;
+    --raised-hover: #262c36;
+    --border: #3d444d;
+    --border-muted: #3d444db3;
+    --ink: #f0f6fc;
+    --muted: #9198a1;
+    --on-ink: #0d1117;
+    --neutral: #656c7633;
+    --accent: #4493f8;
+    --accent-em: #1f6feb;
+    --success: #3fb950;
+    --success-em: #238636;
+    --success-em-hover: #29903b;
+    /* Text red: GitHub's lighter #ff7b72, because #f85149 fails AA on tinted labels and hover grey. Fills use --danger-em. */
+    --danger: #ff7b72;
+    /* Label blue: #58a6ff, because #4493f8 drops to 3.9:1 on a hovered row. */
+    --label-blue: #58a6ff;
+    --danger-em: #da3633;
+    --attention: #d29922;
+    --done: #ab7df8;
+    /* Short aliases used by templates. */
+    --warn: var(--attention);
+    --bad: var(--danger);
+
+    --radius-card: 16px;
+    --radius-tile: 10px;
+    --radius-panel: 12px;
+
+    --sans: Satoshi, ui-sans-serif, system-ui, sans-serif;
+    --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+
+    --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+    --dur-response: 150ms;
+    --dur-enter: 450ms;
+    --stagger: 35ms;
+    color-scheme: dark;
+  }
+
+  * { box-sizing: border-box; }
+  html { scrollbar-color: var(--border) transparent; }
+  html, body { margin: 0; }
+  body { min-height: 100dvh; background: var(--bg); color: var(--ink); font: 500 14px/1.55 var(--sans); -webkit-font-smoothing: antialiased; caret-color: var(--accent); }
+  ::selection { background: #388bfd66; color: var(--ink); }
+  button, input, textarea { font: inherit; color: inherit; }
+  a { color: inherit; text-decoration: none; }
+  p { text-wrap: pretty; }
+  h1, h2, h3 { text-wrap: balance; }
+  :focus-visible { outline: 2px solid var(--accent-em); outline-offset: 2px; border-radius: 6px; }
+  code, .mono { font-family: var(--mono); font-size: .88em; font-weight: 400; }
+  .num { font-variant-numeric: tabular-nums; }
+  .muted { color: var(--muted); }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .no-scrollbar { scrollbar-width: none; }
+  .no-scrollbar::-webkit-scrollbar { display: none; }
+  /* Octicons (MIT, GitHub Inc.), inlined by icon() below. */
+  .oct { width: 16px; height: 16px; flex: none; fill: currentColor; vertical-align: text-bottom; }
+
+  /* ---------- motion utilities (Orbit's press + lift) ---------- */
+  .press { transition: color var(--dur-response) var(--ease-out-soft), background-color var(--dur-response) var(--ease-out-soft), border-color var(--dur-response) var(--ease-out-soft), scale var(--dur-response) var(--ease-out-soft); -webkit-tap-highlight-color: transparent; }
+  .press:active { scale: .96; }
+  .lift { transition: scale var(--dur-response) var(--ease-out-soft), background-color var(--dur-response) var(--ease-out-soft), filter var(--dur-response) var(--ease-out-soft); }
+  .lift:hover { scale: 1.01; }
+
+  /* Entrance: fade + short rise, staggered. Played only when you open a screen, never on the 2s live refresh. */
+  @keyframes fade-up { from { opacity: 0; translate: 0 14px; } }
+  .enter [data-anim] { animation: fade-up var(--dur-enter) var(--ease-out-soft) both; animation-delay: calc(min(var(--i, 0), 10) * var(--stagger)); }
+
+  /* ---------- shell ---------- */
+  .shell { max-width: 1440px; margin: 0 auto; padding: 24px 48px 48px; }
+  header.top { display: flex; align-items: center; gap: 16px; }
+  .logo { display: flex; align-items: center; gap: 8px; border-radius: var(--radius-tile); }
+  .logo-mark { display: flex; width: 40px; height: 40px; align-items: center; justify-content: center; border-radius: 12px; background: var(--ink); color: var(--on-ink); }
+  .logo-word { font-size: 22px; font-weight: 700; letter-spacing: -.04em; }
+
+  /* Nav pills: the active pill (GitHub's selected-nav grey with a hairline) slides between items. */
+  .pills { position: relative; display: flex; gap: 4px; }
+  .pills .ind { position: absolute; top: 0; left: 0; height: 100%; border-radius: 999px; background: var(--raised); box-shadow: inset 0 0 0 1px var(--border); transition: translate 350ms var(--ease-out-soft), width 350ms var(--ease-out-soft); pointer-events: none; }
+  .pill { position: relative; z-index: 1; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 20px; border: 0; border-radius: 999px; background: none; cursor: pointer; font-size: 13px; font-weight: 500; color: var(--muted); white-space: nowrap; }
+  .pill:hover { color: var(--ink); }
+  .pill[aria-current="page"], .pill[aria-selected="true"] { color: var(--ink); }
+  .pills.small .pill { min-height: 36px; padding: 0 14px; font-size: 12.5px; }
+  nav.primary { margin-left: auto; }
+
+  /* Buttons: Orbit's full pill, GitHub's colours (grey default, green primary, red-outline danger). */
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 18px; border: 1px solid var(--border); border-radius: 999px; background: var(--raised); color: var(--ink); cursor: pointer; font-size: 13px; font-weight: 700; white-space: nowrap; }
+  .btn:hover { background: var(--raised-hover); border-color: #656c76; }
+  .btn.primary { background: var(--success-em); border-color: #ffffff1a; color: #fff; }
+  .btn.primary:hover { background: var(--success-em-hover); }
+  .btn.danger { color: var(--danger); }
+  .btn.danger:hover { background: var(--danger-em); border-color: var(--danger-em); color: #fff; }
+  .btn[aria-pressed="true"] { background: #388bfd26; border-color: var(--accent-em); }
+  .btn:disabled { opacity: .55; cursor: progress; }
+
+  /* Labels (GitHub style): tinted background, tinted hairline, coloured text. */
+  .chip { --c: var(--muted); display: inline-flex; align-items: center; gap: 4px; padding: 1px 8px; border-radius: 999px; font-size: 12px; line-height: 18px; font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums;
+    color: var(--c); background: color-mix(in srgb, var(--c) 15%, transparent); border: 1px solid color-mix(in srgb, var(--c) 40%, transparent); }
+  .chip .oct { width: 12px; height: 12px; }
+  .chip[data-s="passed"], .chip.ok { --c: var(--success); }
+  .chip[data-s="running"], .chip.blue { --c: var(--label-blue); }
+  .chip[data-s="blocked"] { --c: var(--attention); }
+  .chip[data-s="failed"], .chip[data-s="crashed"], .chip.bad { --c: var(--danger); }
+  /* Counter (GitHub's "Counter"): neutral bubble for counts. */
+  .counter { display: inline-block; min-width: 20px; padding: 0 6px; border-radius: 999px; background: var(--neutral); color: var(--ink); font-size: 12px; line-height: 18px; font-weight: 700; text-align: center; font-variant-numeric: tabular-nums; }
+
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-card); padding: 24px; }
+  .card-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 16px; }
+  .card-title { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 15px; font-weight: 700; letter-spacing: -.01em; }
+
+  .layout { display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 24px; margin-top: 40px; align-items: start; }
+  aside.side { position: sticky; top: 24px; max-height: calc(100dvh - 48px); overflow-y: auto; }
+
+  /* ---------- runs list ---------- */
+  #runs { display: grid; gap: 4px; }
+  .run-item { display: grid; gap: 6px; padding: 12px; border-radius: var(--radius-tile); box-shadow: inset 0 0 0 1px transparent; -webkit-tap-highlight-color: transparent; }
+  .run-item:hover { background: var(--raised); }
+  .run-item[aria-current="true"] { background: var(--raised); box-shadow: inset 0 0 0 1px var(--border), inset 3px 0 0 var(--accent-em); }
+  .ri-top { display: flex; gap: 12px; align-items: baseline; }
+  .ri-title { flex: 1; min-width: 0; font-weight: 700; line-height: 1.35; letter-spacing: -.01em; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .ri-cost { font: 400 12px var(--mono); color: var(--muted); font-variant-numeric: tabular-nums; }
+  .ri-sub { display: flex; gap: 8px; align-items: center; font-size: 12.5px; color: var(--muted); }
+  .empty { color: var(--muted); }
+  .empty p { margin: 0 0 16px; }
+
+  /* ---------- run page ---------- */
+  .run-head { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 24px 48px; }
+  .run-head h1 { flex: 1 1 420px; margin: 0; font-size: 40px; line-height: 1.05; font-weight: 700; letter-spacing: -.035em; }
+  .run-head .sub { margin-top: 10px; font-size: 12.5px; color: var(--muted); }
+  .kpis { display: flex; flex-wrap: wrap; gap: 20px 40px; }
+  .kpi-v { display: flex; align-items: center; gap: 8px; font-size: 24px; line-height: 1.1; font-weight: 700; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+  .kpi-c { margin-top: 4px; font-size: 12.5px; line-height: 1.35; color: var(--muted); }
+
+  .grid2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr); gap: 24px; margin-top: 32px; }
+  /* Result card: a big PR-state badge. Filled for passed / running / failed, tinted for blocked, quiet for stopped. */
+  .feature { position: relative; display: flex; flex-direction: column; gap: 12px; min-height: 196px; padding: 24px; border-radius: var(--radius-card); background: var(--surface); border: 1px solid var(--border); }
+  .feature[data-s="passed"] { background: var(--success-em); border-color: #ffffff1a; color: #fff; }
+  .feature[data-s="running"] { background: var(--accent-em); border-color: #ffffff1a; color: #fff; }
+  .feature[data-s="failed"], .feature[data-s="crashed"] { background: var(--danger-em); border-color: #ffffff1a; color: #fff; }
+  .feature[data-s="blocked"] { background: color-mix(in srgb, var(--attention) 12%, var(--surface)); border-color: color-mix(in srgb, var(--attention) 45%, transparent); }
+  .feature[data-s="passed"]:hover, .feature[data-s="failed"]:hover, .feature[data-s="crashed"]:hover { filter: brightness(1.06); }
+  .feature .label { font-size: 12.5px; color: var(--muted); }
+  .feature :is(.label, .detail) { color: var(--muted); }
+  /* Solid white: any transparency drops below 4.5:1 on GitHub's green, blue and red fills. */
+  .feature:is([data-s="passed"], [data-s="running"], [data-s="failed"], [data-s="crashed"]) :is(.label, .detail) { color: #fff; }
+  /* As in Orbit's featured card: label and detail on top, the big state anchored to the bottom. */
+  .feature .foot { margin-top: auto; display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+  .feature .big { display: flex; align-items: center; gap: 14px; margin: 0; font-size: 56px; line-height: .95; font-weight: 700; letter-spacing: -.04em; }
+  .feature .big .oct { width: 44px; height: 44px; }
+  .feature[data-s="blocked"] .big { color: var(--attention); }
+  .feature:is([data-s="stopped"], [data-s="unknown"]) .big { color: var(--muted); }
+  .feature .detail { margin: 0; max-width: 46ch; }
+  .feature .btn.danger { background: #ffffff1f; border-color: #ffffff4d; color: #fff; }
+  .feature .btn.danger:hover { background: #fff; color: var(--accent-em); }
+
+  .where { display: grid; gap: 12px; align-content: start; }
+  .where .tile { display: grid; gap: 4px; }
+  .copy { display: flex; gap: 12px; align-items: center; justify-content: space-between; width: 100%; min-height: 44px; padding: 0; border: 0; background: none; cursor: pointer; text-align: left; overflow-wrap: anywhere; }
+  .copy .val { font: 400 12.5px var(--mono); }
+  .copy .hint { flex: none; display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; background: var(--raised); border: 1px solid var(--border); font-size: 12px; font-weight: 700; }
+  .copy:hover .hint { background: var(--raised-hover); border-color: #656c76; }
+  /* GitHub's branch label: mono, blue on a faint blue tint. */
+  .branch { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; padding: 2px 8px; border-radius: 6px; background: #388bfd1a; color: var(--accent); font: 400 12.5px var(--mono); overflow-wrap: anywhere; }
+  .sha { font: 400 13px var(--mono); color: var(--ink); }
+
+  .tile { background: var(--tile); border: 1px solid var(--border-muted); border-radius: var(--radius-tile); padding: 16px; }
+  .tile .label { font-size: 12.5px; color: var(--muted); }
+
+  .timeline-card, .continue-card, .diag-card, .try-card { margin-top: 24px; }
+  /* Intake */
+  .side-h { margin: 12px 0 4px; padding: 0 12px; font-size: 12px; font-weight: 700; color: var(--muted); }
+  #ideas .side-h:first-child { margin-top: 0; }
+  .side-sep { margin: 8px 12px; border: 0; border-top: 1px solid var(--border-muted); }
+  .steps { list-style: none; margin: 16px 0 0; padding: 0; display: grid; gap: 8px; }
+  .step { display: flex; align-items: center; gap: 10px; color: var(--muted); }
+  .step.done .oct { color: var(--success); }
+  .step.now { color: var(--ink); }
+  .step.now .oct { color: var(--accent); animation: blink 1.2s ease-in-out infinite; }
+  .step.fail { color: var(--ink); }
+  .step.fail .oct { color: var(--danger); }
+  .step.todo .oct { opacity: .5; }
+  @keyframes blink { 50% { opacity: .35; } }
+  .bugs { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; border: 1px solid var(--border-muted); border-radius: var(--radius-tile); overflow: hidden; }
+  .bug { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; background: var(--tile); }
+  .bug > .oct { margin-top: 3px; }
+  .bug.caught > .oct { color: var(--success); }
+  .bug.missed > .oct { color: var(--danger); }
+  .bug.skipped { color: var(--muted); }
+  .assumptions { margin: 0 0 8px; padding-left: 18px; display: grid; gap: 4px; }
+  .assumptions li::marker { color: var(--muted); }
+  .try-card { border-color: color-mix(in srgb, var(--success) 40%, var(--border)); }
+  .try-card .card-title .oct { color: var(--success); }
+  .try-row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .try-url { margin: 12px 0 4px; overflow-wrap: anywhere; }
+  /* Why it stopped */
+  .diag-card { border-color: color-mix(in srgb, var(--attention) 40%, var(--border)); }
+  .diag-card .card-title .oct { color: var(--attention); }
+  .diag-h { display: flex; align-items: center; gap: 8px; margin: 20px 0 10px; font-size: 13px; font-weight: 700; color: var(--muted); }
+  .diag-h:first-of-type { margin-top: 4px; }
+  .diag-list, .diag-tests, .diag-rounds { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+  .diag-list > li { padding: 12px 14px; background: var(--tile); border: 1px solid var(--border-muted); border-radius: var(--radius-tile); }
+  .diag-cmd { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; overflow-wrap: anywhere; }
+  .diag-cmd code { font-size: 12.5px; }
+  .diag-tests { margin-top: 10px; gap: 4px; }
+  .diag-tests li { display: flex; align-items: center; gap: 8px; color: var(--ink); }
+  .diag-tests .oct { color: var(--danger); }
+  .diag-err { margin: 10px 0 0; padding: 10px 12px; background: var(--inset); border: 1px solid var(--border-muted); border-radius: 8px; font: 12px/1.55 var(--mono); color: #d1d7e0; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .diag-note { display: flex; gap: 8px; align-items: flex-start; margin: 10px 0 0; font-size: 12.5px; color: var(--muted); }
+  .diag-note .oct { color: var(--attention); margin-top: 2px; }
+  .diag-rounds li { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .diag-rounds .meta { width: 64px; }
+  .diag-quote { margin: 0; padding: 10px 14px; border-left: 3px solid var(--border); background: var(--tile); border-radius: 0 8px 8px 0; color: var(--ink); }
+  .diag-quote.unsure { border-left-color: var(--attention); }
+  .continue-card form.new { gap: 12px; }
+  .continue-card textarea { min-height: 4lh; font: 500 14px/1.55 var(--sans); }
+  .resume-row { display: grid; grid-template-columns: 160px 180px auto; gap: 12px; align-items: end; justify-content: start; }
+
+  /* ---------- timeline (GitHub PR timeline: a line with an icon badge per event) ---------- */
+  .timeline { position: relative; list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+  .timeline::before { content: ""; position: absolute; left: 15px; top: 16px; bottom: 16px; width: 2px; background: var(--border-muted); }
+  .ev { position: relative; display: grid; grid-template-columns: 32px minmax(0, 1fr); gap: 12px; align-items: start; }
+  .ev-badge { display: grid; place-items: center; width: 32px; height: 32px; margin-top: 8px; border-radius: 50%; background: var(--raised); color: var(--c, var(--muted)); box-shadow: 0 0 0 4px var(--surface); }
+  .ev-body { min-width: 0; background: var(--tile); border: 1px solid var(--border-muted); border-radius: var(--radius-panel); padding: 14px 16px; }
+  .ev-head { display: flex; align-items: center; gap: 4px 10px; flex-wrap: wrap; }
+  .role { font-weight: 700; letter-spacing: -.01em; }
+  .meta { font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .meta .bad { color: var(--danger); }
+
+  .md { margin-top: 8px; max-width: 74ch; line-height: 1.6; overflow-wrap: anywhere; color: color-mix(in srgb, var(--ink) 90%, transparent); }
+  .md p { margin: 0 0 8px; }
+  .md ul { margin: 0 0 8px; padding-left: 18px; }
+  .md li { margin-bottom: 4px; }
+  .md li::marker { color: var(--muted); }
+  .md code { padding: 1px 5px; border-radius: 6px; background: var(--neutral); }
+  .md strong { font-weight: 700; color: var(--ink); }
+  .md.clamped { max-height: 9.8em; overflow: hidden; -webkit-mask-image: linear-gradient(#000 60%, transparent); mask-image: linear-gradient(#000 60%, transparent); }
+  .more { margin-top: 4px; min-height: 32px; padding: 0 12px; border: 1px solid var(--border); border-radius: 999px; background: var(--raised); color: var(--ink); cursor: pointer; font-size: 12px; font-weight: 700; }
+  .more:hover { background: var(--raised-hover); border-color: #656c76; }
+
+  /* Checks: like the GitHub Actions checks list. */
+  .cmds { margin-top: 12px; border: 1px solid var(--border-muted); border-radius: var(--radius-tile); overflow: hidden; }
+  .cmd + .cmd { border-top: 1px solid var(--border-muted); }
+  .cmd summary { display: flex; gap: 10px; align-items: center; min-height: 44px; padding: 8px 12px; cursor: pointer; list-style: none; background: var(--surface); font: 400 12.5px var(--mono); transition: background-color var(--dur-response) var(--ease-out-soft); -webkit-tap-highlight-color: transparent; }
+  .cmd summary::-webkit-details-marker { display: none; }
+  .cmd summary:hover, .cmd summary:active { background: var(--surface-hover); }
+  .cmd .ok { color: var(--success); }
+  .cmd .ko { color: var(--danger); }
+  .cmd .stage { flex: none; width: 76px; font: 500 12px var(--sans); color: var(--muted); }
+  .cmd .line { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  .cmd .dur, .cmd .exit { flex: none; color: var(--muted); }
+  .cmd .exit.ko { color: var(--danger); }
+  pre.out { margin: 0; padding: 12px; max-height: 320px; overflow: auto; background: var(--inset); border-top: 1px solid var(--border-muted); color: #d1d7e0; font: 12px/1.55 var(--mono); white-space: pre-wrap; word-break: break-word; }
+
+  .findings { list-style: none; margin: 12px 0 0; padding: 0; border: 1px solid var(--border-muted); border-radius: var(--radius-tile); overflow: hidden; }
+  .findings li { display: grid; gap: 2px; padding: 12px; background: var(--surface); }
+  .findings li + li { border-top: 1px solid var(--border-muted); }
+  .findings .loc { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font: 400 12.5px var(--mono); color: var(--accent); overflow-wrap: anywhere; }
+  .findings .fix { color: var(--muted); }
+  .shots { display: flex; gap: 10px; margin-top: 12px; flex-wrap: wrap; align-items: flex-start; }
+  .shots img { display: block; max-height: 220px; max-width: 100%; border: 1px solid var(--border); border-radius: var(--radius-tile); background: var(--raised); }
+
+  pre.doc { margin: 0; padding: 16px; background: var(--inset); border: 1px solid var(--border-muted); border-radius: var(--radius-panel); font: 400 12.5px/1.6 var(--mono); white-space: pre-wrap; overflow-x: auto; overflow-wrap: anywhere; }
+
+  /* ---------- new run ---------- */
+  .page-title { margin: 0; font-size: 40px; line-height: 1.05; font-weight: 700; letter-spacing: -.035em; }
+  form.new { display: grid; gap: 20px; }
+  .field { display: grid; gap: 8px; align-content: start; }
+  .field label, .field .lbl { font-size: 13px; font-weight: 700; }
+  .hint-text { font-size: 12.5px; color: var(--muted); font-weight: 500; }
+  textarea, input[type="number"] { width: 100%; padding: 12px 14px; background: var(--tile); border: 1px solid var(--border); border-radius: var(--radius-tile); transition: border-color var(--dur-response) var(--ease-out-soft); }
+  textarea:hover, input[type="number"]:hover { border-color: #656c76; }
+  textarea:focus, input[type="number"]:focus { border-color: var(--accent-em); }
+  textarea { font: 400 13px/1.55 var(--mono); resize: vertical; min-height: 8lh; max-height: 60vh; }
+  #f-task, #f-idea { font: 500 14px/1.55 var(--sans); }
+  input[type="number"] { min-height: 44px; font-variant-numeric: tabular-nums; }
+  textarea:focus-visible, input:focus-visible { border-radius: var(--radius-tile); }
+  ::placeholder { color: var(--muted); opacity: 1; }
+  .row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .two { display: grid; grid-template-columns: 1.2fr 1fr; gap: 16px; }
+  .error { padding: 12px 14px; border-radius: var(--radius-tile); background: color-mix(in srgb, var(--danger) 10%, var(--surface)); border: 1px solid color-mix(in srgb, var(--danger) 40%, transparent); color: var(--danger); font: 400 12.5px var(--mono); white-space: pre-wrap; }
+  .chips { display: flex; gap: 8px; flex-wrap: wrap; }
+
+  /* ---------- how-to ---------- */
+  .howto { max-width: 72ch; }
+  .howto h2 { margin: 28px 0 8px; font-size: 15px; font-weight: 700; letter-spacing: -.01em; }
+  .howto h2:first-of-type { margin-top: 0; }
+  .howto ul { margin: 0; padding-left: 18px; display: grid; gap: 6px; }
+  .howto li::marker { color: var(--muted); }
+  .howto pre { margin: 12px 0 0; padding: 12px 14px; background: var(--inset); border: 1px solid var(--border-muted); border-radius: var(--radius-tile); font: 400 12.5px/1.55 var(--mono); overflow-x: auto; }
+  .howto code { padding: 1px 5px; border-radius: 6px; background: var(--neutral); }
+  .howto .k { font-weight: 700; color: var(--c, var(--ink)); }
+  kbd { font: 400 12px var(--mono); padding: 1px 6px; border: 1px solid var(--border-muted); border-radius: 6px; background: var(--surface); box-shadow: inset 0 -1px 0 var(--border-muted); }
+
+  @media (max-width: 1100px) {
+    .grid2 { grid-template-columns: 1fr; }
+  }
+
+  /* ---------- phone: list and run are separate screens ---------- */
+  @media (max-width: 760px) {
+    .shell { padding: 16px 16px 40px; }
+    header.top { flex-wrap: wrap; gap: 16px 8px; }
+    nav.primary { order: 3; flex-basis: 100%; margin-left: 0; }
+    nav.primary .pills { width: 100%; }
+    nav.primary .pill { flex: 1; justify-content: center; padding: 0 10px; }
+    .layout { display: block; margin-top: 24px; }
+    aside.side { position: static; max-height: none; }
+    body[data-view="list"] main { display: none; }
+    body:not([data-view="list"]) aside.side { display: none; }
+    .card { padding: 16px; }
+    .run-head h1, .page-title { font-size: 30px; flex-basis: 100%; }
+    .feature { min-height: 168px; }
+    .feature .big { font-size: 44px; }
+    .kpis { gap: 16px 28px; }
+    .grid2 { margin-top: 24px; gap: 16px; }
+    .timeline-card, .continue-card, .diag-card, .try-card { margin-top: 16px; }
+    .try-row .btn { flex: 1; }
+    .diag-card .card-head .btn { width: 100%; }
+    .resume-row { grid-template-columns: 1fr 1fr; }
+    .resume-row .btn { grid-column: 1 / -1; width: 100%; }
+    .continue-card textarea { font-size: 16px; }
+    .card-head { flex-wrap: wrap; }
+    .cmd .stage, .cmd .dur { display: none; }
+    .two, .row { grid-template-columns: 1fr; }
+    textarea, input[type="number"], #f-task, #f-idea { font-size: 16px; } /* < 16px makes iOS Safari zoom on focus */
+    form.new .submit .btn { width: 100%; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+    .press:active, .lift:hover { scale: none; }
+  }
+</style>
+</head>
+<body data-view="list">
+<div class="shell">
+  <header class="top">
+    <a class="logo" href="#/" aria-label="Nightshift home">
+      <span class="logo-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="24" height="24">
+          <path d="M15.2 4.1a8 8 0 1 0 4.7 11.4A6.6 6.6 0 0 1 15.2 4.1Z" fill="currentColor"/>
+          <circle cx="18.6" cy="6.2" r="2.1" fill="var(--accent)"/>
+        </svg>
+      </span>
+      <span class="logo-word">nightshift</span>
+    </a>
+    <nav class="primary" aria-label="Primary">
+      <div class="pills" id="nav">
+        <span class="ind" aria-hidden="true"></span>
+        <a class="pill press" href="#/" data-nav="list">Runs</a>
+        <a class="pill press" href="#/new" data-nav="new">New run</a>
+        <a class="pill press" href="#/howto" data-nav="howto">How to</a>
+      </div>
+    </nav>
+  </header>
+  <div class="layout">
+    <aside class="side card" aria-labelledby="runs-title">
+      <div class="card-head"><h2 class="card-title" id="runs-title">Runs</h2><span class="counter" id="run-count"></span></div>
+      <div id="ideas"></div>
+      <nav id="runs" aria-label="Runs"></nav>
+    </aside>
+    <main id="main" tabindex="-1"></main>
+  </div>
+</div>
+<div id="live" class="sr-only" aria-live="polite"></div>
+
+<script>
+const $ = (sel, el = document) => el.querySelector(sel);
+const narrow = matchMedia("(max-width: 760px)");
+const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+
+/* ---------- formatting ---------- */
+// Everything shown from runs (task text, agent summaries, findings) is untrusted: escape first, always.
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const money = (n) => `$${(n ?? 0).toFixed(2)}`;
+const clock = (t) => new Date(t).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+const dur = (ms) => {
+  const s = Math.max(0, Math.round(ms / 1000));
+  return s < 60 ? `${s}s` : s < 3600 ? `${Math.floor(s / 60)}m ${s % 60}s` : `${Math.floor(s / 3600)}h ${Math.floor((s % 3600) / 60)}m`;
+};
+// Run ids are UTC ISO timestamps with - instead of : and .
+const idTime = (id) => {
+  const m = id.match(/^(\d{4}-\d{2}-\d{2})T(\d{2})-(\d{2})-(\d{2})(?:-(\d{3}))?/);
+  return m ? Date.parse(`${m[1]}T${m[2]}:${m[3]}:${m[4]}.${m[5] || "000"}Z`) : NaN;
+};
+function ago(t) {
+  if (!Number.isFinite(t)) return "";
+  const s = (Date.now() - t) / 1000;
+  if (s < 60) return "just now";
+  if (s < 3600) return `${Math.floor(s / 60)} min ago`;
+  const d = new Date(t), now = new Date();
+  const hm = d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  if (d.toDateString() === now.toDateString()) return `today ${hm}`;
+  if (d.toDateString() === new Date(now - 864e5).toDateString()) return `yesterday ${hm}`;
+  return `${d.toLocaleDateString([], { day: "numeric", month: "short" })} ${hm}`;
+}
+// "Build a Node.js + TypeScript CLI, `mdlinks`, that ..." -> "Node.js + TypeScript CLI, mdlinks, that ..."
+function shortTitle(t) {
+  if (!t) return "Untitled run";
+  const s = t.replace(/[`*_#>]/g, "").replace(/^\s*(build|create|make|write|implement)\s+(a|an|the)\s+/i, "").trim();
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
+const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+
+// Minimal Markdown for agent summaries: paragraphs, "-" lists, headings as bold, **bold**, `code`.
+// Input is escaped before any formatting, so nothing an agent writes can become markup.
+function inline(s) {
+  const codes = [];
+  s = s.replace(/`([^`]+)`/g, (_, c) => `\u0000${codes.push(c) - 1}\u0000`);
+  s = s.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+  return s.replace(/\u0000(\d+)\u0000/g, (_, i) => `<code>${codes[+i]}</code>`);
+}
+function md(src) {
+  let html = "", para = [], inList = false;
+  const flush = () => { if (para.length) { html += `<p>${inline(para.join(" "))}</p>`; para = []; } };
+  const endList = () => { if (inList) { html += "</ul>"; inList = false; } };
+  for (const raw of esc(src).split("\n")) {
+    const line = raw.trimEnd();
+    const item = line.match(/^\s*[-*]\s+(.*)$/);
+    if (item) { flush(); if (!inList) { html += "<ul>"; inList = true; } html += `<li>${inline(item[1])}</li>`; continue; }
+    if (!line.trim()) { flush(); endList(); continue; }
+    endList();
+    const h = line.match(/^#{1,6}\s+(.*)$/);
+    if (h) { flush(); html += `<p><strong>${inline(h[1])}</strong></p>`; continue; }
+    para.push(line.trim());
+  }
+  flush(); endList();
+  return html;
+}
+
+async function api(path, opts = {}) {
+  const res = await fetch(path, { ...opts, headers: { "content-type": "application/json", ...(opts.headers || {}) } });
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(body.error || `HTTP ${res.status}`);
+  return body;
+}
+
+const state = { runs: [], detail: null, tab: "timeline", examples: null, open: new Set(), expanded: new Set(), lastLive: "", tabInd: null, drafts: {}, resumeError: "", previewError: "", ideaList: [], draft: null, draftError: "", ideaError: "", ideaDraft: "" };
+
+function route() {
+  const [, view, id] = location.hash.split("/");
+  return { view: view || "list", id };
+}
+
+/* ---------- motion helpers ---------- */
+const motionOn = () => !reduced.matches;
+
+// Play the staggered entrance on a container: only on navigation, never on live refresh.
+function enter(el) {
+  if (!motionOn()) return;
+  el.classList.remove("enter");
+  void el.offsetWidth; // restart the animation
+  el.classList.add("enter");
+}
+// Every re-render that is not a navigation (tab switch, Show more, the 2s live refresh) must
+// clear the entrance first, or all freshly rendered children replay it and the page looks reloaded.
+const settle = (el) => el?.classList.remove("enter");
+
+// Slide a pill indicator to the active item. `from` lets a re-rendered pill group continue from where it was.
+function placeIndicator(group, from) {
+  const ind = $(".ind", group);
+  const active = $('[aria-current="page"], [aria-selected="true"]', group);
+  if (!ind) return null;
+  if (!active) { ind.style.width = "0px"; return null; }
+  const to = { x: active.offsetLeft, w: active.offsetWidth };
+  if (from && motionOn()) {
+    ind.style.transition = "none";
+    ind.style.translate = `${from.x}px 0`; ind.style.width = `${from.w}px`;
+    void ind.offsetWidth;
+    ind.style.transition = "";
+  } else if (!from) {
+    ind.style.transition = "none";
+  }
+  ind.style.translate = `${to.x}px 0`; ind.style.width = `${to.w}px`;
+  if (!from) { void ind.offsetWidth; ind.style.transition = ""; }
+  return to;
+}
+
+// Count numbers up from zero on entrance (Orbit's AnimatedNumber), formatted the same way as the final value.
+function countUp(root) {
+  root.querySelectorAll("[data-count]").forEach((el) => {
+    const target = Number(el.dataset.count), fmt = el.dataset.fmt;
+    const show = (v) => (el.textContent = fmt === "money" ? money(v) : String(Math.round(v)));
+    if (!motionOn() || !Number.isFinite(target)) return show(target);
+    const t0 = performance.now(), D = 500;
+    const step = (t) => {
+      const p = Math.min(1, (t - t0) / D), e = 1 - Math.pow(1 - p, 3);
+      show(target * e);
+      if (p < 1) requestAnimationFrame(step);
+    };
+    show(0);
+    requestAnimationFrame(step);
+  });
+}
+
+/* ---------- run phase (what a live run is doing now) ---------- */
+const REVIEWERS = new Set(["reviewer", "ui-reviewer"]);
+function phaseOf(ev) {
+  if (!ev) return "starting";
+  if (ev.event === "iteration") return ev.role === "fixer" ? "fixing" : "building";
+  if (ev.event === "role") return REVIEWERS.has(ev.role) ? "reviewing" : "verifying";
+  if (ev.event === "verify") return ev.passed ? "reviewing" : "fixing";
+  if (ev.event === "review" || ev.event === "screens") return "reviewing";
+  if (ev.event === "task") return "finishing";
+  return "working";
+}
+const REASON = {
+  no_progress: "The same failures came back twice in a row.",
+  max_iterations: "It ran out of fix rounds.",
+  budget: "It hit the budget.",
+  wall_clock: "It hit the time limit.",
+  manual: "You stopped it.",
+};
+const statusWord = (r) => (r.status === "running" ? phaseOf(r.lastEvent) : r.status === "unknown" ? "no status" : r.status);
+
+/* ---------- icons ---------- */
+// Octicons 19.44 (MIT License, Copyright (c) GitHub Inc.), 16px paths copied verbatim from @primer/octicons.
+const OCT = {
+  check: '<path d="M13.78 4.22a.75.75 0 0 1 0 1.06l-7.25 7.25a.75.75 0 0 1-1.06 0L2.22 9.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018L6 10.94l6.72-6.72a.75.75 0 0 1 1.06 0Z"/>',
+  x: '<path d="M3.72 3.72a.75.75 0 0 1 1.06 0L8 6.94l3.22-3.22a.749.749 0 0 1 1.275.326.749.749 0 0 1-.215.734L9.06 8l3.22 3.22a.749.749 0 0 1-.326 1.275.749.749 0 0 1-.734-.215L8 9.06l-3.22 3.22a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042L6.94 8 3.72 4.78a.75.75 0 0 1 0-1.06Z"/>',
+  "check-circle-fill": '<path d="M8 16A8 8 0 1 1 8 0a8 8 0 0 1 0 16Zm3.78-9.72a.751.751 0 0 0-.018-1.042.751.751 0 0 0-1.042-.018L6.75 9.19 5.28 7.72a.751.751 0 0 0-1.042.018.751.751 0 0 0-.018 1.042l2 2a.75.75 0 0 0 1.06 0Z"/>',
+  "x-circle-fill": '<path d="M2.343 13.657A8 8 0 1 1 13.658 2.343 8 8 0 0 1 2.343 13.657ZM6.03 4.97a.751.751 0 0 0-1.042.018.751.751 0 0 0-.018 1.042L6.94 8 4.97 9.97a.749.749 0 0 0 .326 1.275.749.749 0 0 0 .734-.215L8 9.06l1.97 1.97a.749.749 0 0 0 1.275-.326.749.749 0 0 0-.215-.734L9.06 8l1.97-1.97a.749.749 0 0 0-.326-1.275.749.749 0 0 0-.734.215L8 6.94Z"/>',
+  "dot-fill": '<path d="M8 4a4 4 0 1 1 0 8 4 4 0 0 1 0-8Z"/>',
+  "git-commit": '<path d="M11.93 8.5a4.002 4.002 0 0 1-7.86 0H.75a.75.75 0 0 1 0-1.5h3.32a4.002 4.002 0 0 1 7.86 0h3.32a.75.75 0 0 1 0 1.5Zm-1.43-.75a2.5 2.5 0 1 0-5 0 2.5 2.5 0 0 0 5 0Z"/>',
+  tools: '<path d="M5.433 2.304A4.492 4.492 0 0 0 3.5 6c0 1.598.832 3.002 2.09 3.802.518.328.929.923.902 1.64v.008l-.164 3.337a.75.75 0 1 1-1.498-.073l.163-3.33c.002-.085-.05-.216-.207-.316A5.996 5.996 0 0 1 2 6a5.993 5.993 0 0 1 2.567-4.92 1.482 1.482 0 0 1 1.673-.04c.462.296.76.827.76 1.423v2.82c0 .082.041.16.11.206l.75.51a.25.25 0 0 0 .28 0l.75-.51A.249.249 0 0 0 9 5.282V2.463c0-.596.298-1.127.76-1.423a1.482 1.482 0 0 1 1.673.04A5.993 5.993 0 0 1 14 6a5.996 5.996 0 0 1-2.786 5.068c-.157.1-.209.23-.207.315l.163 3.33a.752.752 0 0 1-1.094.714.75.75 0 0 1-.404-.64l-.164-3.345c-.027-.717.384-1.312.902-1.64A4.495 4.495 0 0 0 12.5 6a4.492 4.492 0 0 0-1.933-3.696c-.024.017-.067.067-.067.16v2.818a1.75 1.75 0 0 1-.767 1.448l-.75.51a1.75 1.75 0 0 1-1.966 0l-.75-.51A1.75 1.75 0 0 1 5.5 5.282V2.463c0-.092-.043-.142-.067-.159Z"/>',
+  eye: '<path d="M8 2c1.981 0 3.671.992 4.933 2.078 1.27 1.091 2.187 2.345 2.637 3.023a1.62 1.62 0 0 1 0 1.798c-.45.678-1.367 1.932-2.637 3.023C11.67 13.008 9.981 14 8 14c-1.981 0-3.671-.992-4.933-2.078C1.797 10.83.88 9.576.43 8.898a1.62 1.62 0 0 1 0-1.798c.45-.677 1.367-1.931 2.637-3.022C4.33 2.992 6.019 2 8 2ZM1.679 7.932a.12.12 0 0 0 0 .136c.411.622 1.241 1.75 2.366 2.717C5.176 11.758 6.527 12.5 8 12.5c1.473 0 2.825-.742 3.955-1.715 1.124-.967 1.954-2.096 2.366-2.717a.12.12 0 0 0 0-.136c-.412-.621-1.242-1.75-2.366-2.717C10.824 4.242 9.473 3.5 8 3.5c-1.473 0-2.825.742-3.955 1.715-1.124.967-1.954 2.096-2.366 2.717ZM8 10a2 2 0 1 1-.001-3.999A2 2 0 0 1 8 10Z"/>',
+  "device-desktop": '<path d="M14.25 1c.966 0 1.75.784 1.75 1.75v7.5A1.75 1.75 0 0 1 14.25 12h-3.727c.099 1.041.52 1.872 1.292 2.757A.752.752 0 0 1 11.25 16h-6.5a.75.75 0 0 1-.565-1.243c.772-.885 1.192-1.716 1.292-2.757H1.75A1.75 1.75 0 0 1 0 10.25v-7.5C0 1.784.784 1 1.75 1ZM1.75 2.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h12.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25ZM9.018 12H6.982a5.72 5.72 0 0 1-.765 2.5h3.566a5.72 5.72 0 0 1-.765-2.5Z"/>',
+  "git-branch": '<path d="M9.5 3.25a2.25 2.25 0 1 1 3 2.122V6A2.5 2.5 0 0 1 10 8.5H6a1 1 0 0 0-1 1v1.128a2.251 2.251 0 1 1-1.5 0V5.372a2.25 2.25 0 1 1 1.5 0v1.836A2.493 2.493 0 0 1 6 7h4a1 1 0 0 0 1-1v-.628A2.25 2.25 0 0 1 9.5 3.25Zm-6 0a.75.75 0 1 0 1.5 0 .75.75 0 0 0-1.5 0Zm8.25-.75a.75.75 0 1 0 0 1.5.75.75 0 0 0 0-1.5ZM4.25 12a.75.75 0 1 0 0 1.5.75.75 0 0 0 0-1.5Z"/>',
+  copy: '<path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"/><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"/>',
+  stop: '<path d="M4.47.22A.749.749 0 0 1 5 0h6c.199 0 .389.079.53.22l4.25 4.25c.141.14.22.331.22.53v6a.749.749 0 0 1-.22.53l-4.25 4.25A.749.749 0 0 1 11 16H5a.749.749 0 0 1-.53-.22L.22 11.53A.749.749 0 0 1 0 11V5c0-.199.079-.389.22-.53Zm.84 1.28L1.5 5.31v5.38l3.81 3.81h5.38l3.81-3.81V5.31L10.69 1.5ZM8 4a.75.75 0 0 1 .75.75v3.5a.75.75 0 0 1-1.5 0v-3.5A.75.75 0 0 1 8 4Zm0 8a1 1 0 1 1 0-2 1 1 0 0 1 0 2Z"/>',
+  alert: '<path d="M6.457 1.047c.659-1.234 2.427-1.234 3.086 0l6.082 11.378A1.75 1.75 0 0 1 14.082 15H1.918a1.75 1.75 0 0 1-1.543-2.575Zm1.763.707a.25.25 0 0 0-.44 0L1.698 13.132a.25.25 0 0 0 .22.368h12.164a.25.25 0 0 0 .22-.368Zm.53 3.996v2.5a.75.75 0 0 1-1.5 0v-2.5a.75.75 0 0 1 1.5 0ZM9 11a1 1 0 1 1-2 0 1 1 0 0 1 2 0Z"/>',
+  "circle-slash": '<path d="M8 0a8 8 0 1 1 0 16A8 8 0 0 1 8 0ZM3.965 13.096a6.5 6.5 0 0 0 9.131-9.131ZM1.5 8a6.474 6.474 0 0 0 1.404 4.035l9.131-9.131A6.499 6.499 0 0 0 1.5 8Z"/>',
+};
+const icon = (name, cls = "") => `<svg class="oct ${cls}" viewBox="0 0 16 16" aria-hidden="true">${OCT[name] ?? ""}</svg>`;
+
+// One icon per run status, used by labels and the Result card.
+OCT.comment = '<path d="M1 2.75C1 1.784 1.784 1 2.75 1h10.5c.966 0 1.75.784 1.75 1.75v7.5A1.75 1.75 0 0 1 13.25 12H9.06l-2.573 2.573A1.458 1.458 0 0 1 4 13.543V12H2.75A1.75 1.75 0 0 1 1 10.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h2a.75.75 0 0 1 .75.75v2.19l2.72-2.72a.749.749 0 0 1 .53-.22h4.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"/>';
+
+const STATUS_ICON = { passed: "check-circle-fill", running: "dot-fill", blocked: "alert", failed: "x-circle-fill", crashed: "x-circle-fill", stopped: "circle-slash", unknown: "circle-slash" };
+
+/* ---------- runs list ---------- */
+function renderRuns(animate = false) {
+  const { id } = route();
+  settle($("#runs"));
+  $("#run-count").textContent = state.runs.length || "";
+  $("#runs").innerHTML = state.runs.length
+    ? state.runs.map((r, i) => `
+      <a class="run-item lift" data-anim style="--i:${i}" href="#/run/${encodeURIComponent(r.id)}" aria-current="${r.id === id}">
+        <span class="ri-top"><span class="ri-title">${esc(shortTitle(r.title))}</span>${r.spentUsd ? `<span class="ri-cost">${money(r.spentUsd)}</span>` : ""}</span>
+        <span class="ri-sub"><span class="chip" data-s="${esc(r.status)}">${icon(STATUS_ICON[r.status] || "dot-fill")}${esc(cap(statusWord(r)))}</span>${esc(ago(r.startedAt ?? idTime(r.id)))}</span>
+      </a>`).join("")
+    : `<div class="empty"><p>No runs yet. Start with the link-checker example to see the whole loop.</p><a class="btn primary press" href="#/new">New run</a></div>`;
+  if (animate) enter($("#runs"));
+}
+
+/* ---------- run detail ---------- */
+// Timeline badges, as on a GitHub pull request: one octicon per kind of event.
+const ROLE = {
+  builder: ["Builder", "var(--accent)", "git-commit"],
+  fixer: ["Fixer", "var(--attention)", "tools"],
+  reviewer: ["Code review", "var(--done)", "eye"],
+  "ui-reviewer": ["UI review", "var(--done)", "device-desktop"],
+};
+
+function summary(text, key) {
+  if (!text) return "";
+  return `<div class="md${state.expanded.has(key) ? "" : " clamped"}" data-key="${key}">${md(text)}</div>`;
+}
+
+function renderFindings(findings) {
+  if (!findings.length) return "";
+  return `<ul class="findings">${findings.map((f) => `
+    <li><span class="loc"><span class="chip ${f.severity === "blocking" ? "bad" : ""}">${esc(f.severity)}</span>${esc(f.file)}${f.line ? `:${f.line}` : ""}</span>
+      <span>${esc(f.problem)}</span>
+      <span class="fix">Fix: ${esc(f.fix)}</span></li>`).join("")}</ul>`;
+}
+
+// Wrap an event body in the timeline row: icon badge on the line, content tile beside it.
+const evRow = (n, color, iconName, inner) =>
+  `<li class="ev" data-anim style="--i:${n};--c:${color}"><span class="ev-badge">${icon(iconName)}</span><div class="ev-body">${inner}</div></li>`;
+
+function renderEvent(ev, i, runId, n) {
+  if (ev.event === "role") {
+    const [label, color, ic] = ROLE[ev.role] || [cap(String(ev.role)), "var(--muted)", "dot-fill"];
+    return evRow(n, color, ic, `
+      <div class="ev-head"><span class="role">${label}</span>
+        <span class="meta">${clock(ev.t)}, ${ev.turns} turns, ${money(ev.costUsd)}${ev.ok ? "" : `, <span class="bad">${esc(ev.stop)}</span>`}</span></div>
+      ${summary(ev.summary, `e${i}`)}`);
+  }
+  if (ev.event === "verify") {
+    const failed = ev.results.filter((r) => r.exitCode !== 0).length;
+    const cmds = ev.results.map((r, j) => {
+      const key = `e${i}c${j}`;
+      const ok = r.exitCode === 0;
+      return `<details class="cmd" data-key="${key}"${state.open.has(key) ? " open" : ""}><summary>
+        <span class="${ok ? "ok" : "ko"}">${icon(ok ? "check" : "x")}</span>
+        <span class="stage">${esc(r.stage)}</span><span class="line">${esc(r.command)}</span>
+        <span class="dur">${dur(r.durationMs)}</span>
+        <span class="exit ${ok ? "" : "ko"}">${r.exitCode === null ? "timed out" : `exit ${r.exitCode}`}</span></summary>
+        <pre class="out">${esc(r.output || "(no output)")}</pre></details>`;
+    }).join("");
+    return evRow(n, ev.passed ? "var(--success)" : "var(--danger)", ev.passed ? "check" : "x", `
+      <div class="ev-head"><span class="role">Checks</span>
+        <span class="meta">${clock(ev.t)}, ${ev.passed ? "all passed" : `<span class="bad">${failed} failed</span>`}</span></div>
+      <div class="cmds">${cmds || `<div class="empty">No commands.</div>`}</div>`);
+  }
+  if (ev.event === "review") {
+    const [label, , ic] = ROLE[ev.kind === "ui" ? "ui-reviewer" : "reviewer"];
+    const r = ev.review;
+    const blockers = r ? r.findings.filter((f) => f.severity === "blocking").length : 0;
+    const status = !r ? "review failed, ignored" : blockers ? `<span class="bad">${blockers} blocking</span>` : r.findings.length ? `${r.findings.length} minor notes` : "no findings";
+    return evRow(n, blockers ? "var(--danger)" : "var(--done)", ic, `
+      <div class="ev-head"><span class="role">${label}</span>
+        <span class="meta">${clock(ev.t)}, ${status}${ev.kind === "ui" ? ", advisory" : ""}</span></div>
+      ${r ? `${summary(r.summary, `e${i}`)}${renderFindings(r.findings)}` : ""}`);
+  }
+  if (ev.event === "screens") {
+    return evRow(n, ev.ok ? "var(--done)" : "var(--danger)", "device-desktop", `
+      <div class="ev-head"><span class="role">Screenshots</span>
+        <span class="meta">${clock(ev.t)}, ${ev.ok ? "desktop and mobile" : `<span class="bad">${esc(ev.error || "failed")}</span>`}</span></div>
+      ${ev.ok ? `<div class="shots">${ev.files.map((f) => {
+        const url = `/api/runs/${encodeURIComponent(runId)}/${f.split("/").map(encodeURIComponent).join("/")}`;
+        return `<a href="${url}" target="_blank" rel="noopener"><img src="${url}" alt="Screenshot ${esc(f.split("/").pop())}" loading="lazy"></a>`;
+      }).join("")}</div>` : ""}`);
+  }
+  if (ev.event === "note") {
+    return evRow(n, "var(--accent)", "comment", `
+      <div class="ev-head"><span class="role">You</span><span class="meta">${clock(ev.t)}, instructions for the fixer</span></div>
+      <div class="md">${md(ev.text)}</div>`);
+  }
+  if (ev.event === "task") {
+    const passed = ev.status === "passed";
+    return evRow(n, passed ? "var(--success)" : "var(--attention)", STATUS_ICON[ev.status] || "dot-fill", `
+      <div class="ev-head"><span class="role">${esc(cap(String(ev.status)))}</span>
+        <span class="meta">${clock(ev.t)}${ev.commit ? `, commit <span class="mono">${esc(ev.commit)}</span>` : ""}${ev.reason ? `, ${esc((REASON[ev.reason] || ev.reason).replace(/\.$/, "").toLowerCase())}` : ""}</span></div>`);
+  }
+  return "";
+}
+
+// The Result card answers "how did it go?" before any detail, like a PR state badge.
+function featured(m, events, rounds) {
+  const max = m.limits?.maxIterationsPerTask;
+  const running = m.status === "running";
+  const task = [...events].reverse().find((e) => e.event === "task");
+  let big, detail;
+  if (running) {
+    big = cap(phaseOf(events[events.length - 1]));
+    detail = rounds ? `Round ${rounds}${max ? ` of ${max}` : ""}. This page updates every 2 seconds.` : "Setting up the run.";
+  } else if (m.status === "passed") {
+    const notes = task?.notes?.length ?? 0;
+    big = "Passed";
+    detail = `All checks green in ${rounds} round${rounds === 1 ? "" : "s"}.${notes ? ` ${notes} review note${notes === 1 ? "" : "s"} in the report.` : ""}`;
+  } else {
+    big = { blocked: "Blocked", stopped: "Stopped", failed: "Failed", crashed: "Crashed", unknown: "No status" }[m.status] || cap(String(m.status));
+    detail = m.status === "crashed" ? "The process ended without recording an outcome. Was the Mac asleep?" : REASON[m.reason] || m.reason || "";
+    if (m.status !== "unknown") detail += " You can continue it with instructions below.";
+  }
+  return `<section class="feature${running ? "" : " lift"}" data-s="${esc(m.status)}" data-anim style="--i:3">
+    <span class="label">Result</span>
+    ${detail ? `<p class="detail">${esc(detail)}</p>` : ""}
+    <div class="foot">
+      <p class="big">${icon(STATUS_ICON[m.status] || "dot-fill")}${esc(big)}</p>
+      ${running ? `<button class="btn danger press" id="stop" type="button">${icon("stop")}Stop run</button>` : ""}
+    </div>
+  </section>`;
+}
+
+// ---------- Why it stopped: a diagnosis built from the log, so you know what to tell the fixer ----------
+const TEST_FAIL = /^\s*not ok \d+ - (.+)$|^FAILED \S+::(\S+)|^\s*[✕×] (.+?)(?: \(\d+ ?ms\))?$/;
+const ERROR_LINE = /\b(error|failed|failure|assert\w*|expected|cannot|not found|undefined|eperm|eacces|enoent|err_\w+|\w+error)\b|✖/i;
+
+function failingTests(r) {
+  if (r.failedTests?.length) return r.failedTests;
+  return [...new Set(String(r.output || "").split("\n").map((l) => l.match(TEST_FAIL)).filter(Boolean).map((m) => (m[1] || m[2] || m[3]).trim()))];
+}
+// The first few lines that look like errors, minus the test-name lines already listed and code dumps.
+function errorLines(output, max = 4) {
+  return String(output || "").split("\n").map((l) => l.trim())
+    // Skip fragments like "expected:" that only make sense next to a value dump.
+    .filter((l) => l && l.length >= 16 && l.length < 220 && !/:$/.test(l) && ERROR_LINE.test(l) && !TEST_FAIL.test(l) && !/^#\s*(fail|pass)\b/.test(l))
+    .filter((l, i, a) => a.indexOf(l) === i).slice(0, max);
+}
+// First paragraph of an agent summary, as plain text.
+const firstParagraph = (s) => String(s || "").split(/\n\s*\n/)[0].replace(/[*`]/g, "").trim();
+
+function diagnose(m, events) {
+  const verifies = events.filter((e) => e.event === "verify");
+  const lastVerify = verifies[verifies.length - 1];
+  const failing = lastVerify && !lastVerify.passed
+    ? lastVerify.results.filter((r) => r.exitCode !== 0).map((r) => ({ ...r, tests: failingTests(r), errors: errorLines(r.output) }))
+    : [];
+  const afterVerify = lastVerify ? events.slice(events.lastIndexOf(lastVerify) + 1) : events;
+  const review = afterVerify.find((e) => e.event === "review" && e.kind === "code")?.review;
+  const blockers = (review?.findings ?? []).filter((f) => f.severity === "blocking");
+  const agent = [...events].reverse().find((e) => e.event === "role" && (e.role === "builder" || e.role === "fixer"));
+  // Round-by-round failing tests, to show whether anything moved.
+  const history = verifies.map((v, i) => ({ round: i + 1, passed: v.passed, tests: v.passed ? [] : v.results.filter((r) => r.exitCode !== 0).flatMap(failingTests) }));
+  return { failing, blockers, agent, history };
+}
+
+// ---------- Try the app: run a passed build's app and open it (on the phone via Tailscale :8443) ----------
+OCT["link-external"] = '<path d="M3.75 2h3.5a.75.75 0 0 1 0 1.5h-3.5a.25.25 0 0 0-.25.25v8.5c0 .138.112.25.25.25h8.5a.25.25 0 0 0 .25-.25v-3.5a.75.75 0 0 1 1.5 0v3.5A1.75 1.75 0 0 1 12.25 14h-8.5A1.75 1.75 0 0 1 2 12.25v-8.5C2 2.784 2.784 2 3.75 2Zm6.854-1h4.146a.25.25 0 0 1 .25.25v4.146a.25.25 0 0 1-.427.177L13.03 4.03 9.28 7.78a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042l3.75-3.75-1.543-1.543A.25.25 0 0 1 10.604 1Z"/>';
+OCT.play = '<path d="M8 0a8 8 0 1 1 0 16A8 8 0 0 1 8 0ZM1.5 8a6.5 6.5 0 1 0 13 0 6.5 6.5 0 0 0-13 0Zm4.879-2.773 4.264 2.559a.25.25 0 0 1 0 .428l-4.264 2.559A.25.25 0 0 1 6 10.559V5.442a.25.25 0 0 1 .379-.215Z"/>';
+OCT["device-mobile"] = '<path d="M3.75 0h8.5C13.216 0 14 .784 14 1.75v12.5A1.75 1.75 0 0 1 12.25 16h-8.5A1.75 1.75 0 0 1 2 14.25V1.75C2 .784 2.784 0 3.75 0ZM3.5 1.75v12.5c0 .138.112.25.25.25h8.5a.25.25 0 0 0 .25-.25V1.75a.25.25 0 0 0-.25-.25h-8.5a.25.25 0 0 0-.25.25ZM8 13a1 1 0 1 1 0-2 1 1 0 0 1 0 2Z"/>';
+
+const hasApp = (contract) => /^\s*has_ui:\s*true\b/m.test(contract || "");
+
+function tryCard(m, d) {
+  if (m.status !== "passed" || !hasApp(d.contract)) return "";
+  const running = !!d.preview?.running;
+  const url = d.previewUrl;
+  const onPhoneLink = /\.ts\.net/.test(url || "");
+  return `<section class="card try-card" data-anim style="--i:5" aria-labelledby="try-title">
+    <div class="card-head"><h2 class="card-title" id="try-title">${icon("device-mobile")}Try the app</h2>${running ? `<span class="chip ok">${icon("dot-fill")}running</span>` : ""}</div>
+    ${state.previewError ? `<div class="error" role="alert">${esc(state.previewError)}</div>` : ""}
+    ${running
+      ? `<div class="try-row">
+          <a class="btn primary press try-open" href="${esc(url)}" target="_blank" rel="noopener">${icon("link-external")}Open app</a>
+          <button class="btn press" type="button" data-preview-stop>${icon("stop")}Stop app</button>
+        </div>
+        <p class="hint-text try-url"><code>${esc(url)}</code></p>
+        <p class="hint-text">${onPhoneLink ? "Private to your Tailscale devices." : "On this Mac. Open the dashboard from your phone to get the phone link."} It stops by itself after ${Math.round((d.preview.idleStopMs || 1800000) / 60000)} minutes unused.</p>`
+      : `<div class="try-row"><button class="btn primary press" type="button" data-preview-start>${icon("play")}Start app</button></div>
+        <p class="hint-text">Runs this build's app on your Mac with its <code>run</code> command, then gives you a link that works on your phone. Starting it stops any other app you were trying.</p>`}
+  </section>`;
+}
+
+function diagnosisCard(m, events) {
+  if (!["blocked", "stopped", "failed", "crashed"].includes(m.status)) return "";
+  const { failing, blockers, agent, history } = diagnose(m, events);
+  if (!failing.length && !blockers.length && !agent) return "";
+
+  const draft = [];
+  const parts = [];
+  if (failing.length) {
+    parts.push(`<h3 class="diag-h">${icon("x")}What is failing</h3><ul class="diag-list">${failing.map((f) => `
+      <li><div class="diag-cmd"><span class="chip bad">${esc(f.stage === "acceptance" ? "hidden tests" : f.stage)}</span><code>${esc(f.command)}</code><span class="meta">exit ${f.exitCode ?? "timeout"}</span></div>
+        ${f.tests.length ? `<ul class="diag-tests">${f.tests.map((t) => `<li>${icon("x")}${esc(t)}</li>`).join("")}</ul>` : ""}
+        ${f.errors.length ? `<pre class="diag-err">${esc(f.errors.join("\n"))}</pre>` : ""}
+        ${f.stage === "acceptance"
+          ? f.tests.length
+            ? `<p class="diag-note">The fixer only sees these test names. You can see the full output in the timeline; if a name is not enough, say in your instructions what the test expects.</p>`
+            : `<p class="diag-note">${icon("alert")}The failing test names are missing from this run's log (output was cut off; fixed for new runs), so the fixer got no names either. Open this check in the timeline to read the output, and name the problem in your instructions.</p>`
+          : ""}
+      </li>`).join("")}</ul>`);
+    for (const f of failing) {
+      if (f.tests.length) draft.push(...f.tests.map((t) => `- ${f.stage === "acceptance" ? "Hidden test" : "Test"} still failing: "${t}"`));
+      else draft.push(`- \`${f.command}\` fails (exit ${f.exitCode})${f.errors[0] ? `: ${f.errors[0]}` : ""}`);
+    }
+  }
+  if (blockers.length) {
+    parts.push(`<h3 class="diag-h">${icon("eye")}Blocking review findings</h3>${renderFindings(blockers)}`);
+    draft.push(...blockers.map((f) => `- Review: ${f.file}${f.line ? `:${f.line}` : ""}: ${f.problem}`));
+  }
+  if (history.length > 1) {
+    const same = m.reason === "no_progress";
+    parts.push(`<h3 class="diag-h">${icon("git-commit")}Round by round</h3><ol class="diag-rounds">${history.map((h) => `
+      <li><span class="meta">Round ${h.round}</span> ${h.passed ? `<span class="chip ok">checks passed</span>` : h.tests.length ? h.tests.map((t) => `<span class="chip bad">${esc(t)}</span>`).join(" ") : `<span class="chip bad">failed</span>`}</li>`).join("")}</ol>
+      ${same ? `<p class="diag-note">Nothing changed between the last two rounds, so the run stopped instead of spending more.</p>` : ""}`);
+  }
+  if (agent?.summary) {
+    const words = firstParagraph(agent.summary);
+    const unsure = /\b(couldn'?t|could not|unable|not sure|guess|don'?t know|can'?t)\b/i.test(agent.summary);
+    parts.push(`<h3 class="diag-h">${icon(agent.role === "fixer" ? "tools" : "git-commit")}What the ${agent.role} said last</h3>
+      <blockquote class="diag-quote${unsure ? " unsure" : ""}">${esc(words)}</blockquote>
+      ${unsure ? `<p class="diag-note">${icon("alert")}It says it was unsure or guessing: it is missing information. Your instructions are most useful here.</p>` : ""}`);
+  }
+  state.diagDraft = draft.length ? `Still failing:\n${draft.join("\n")}\n\nWhat to do: ` : "";
+
+  return `<section class="card diag-card" data-anim style="--i:5" aria-labelledby="dg-title">
+    <div class="card-head">
+      <h2 class="card-title" id="dg-title">${icon("alert")}Why it stopped</h2>
+      ${state.diagDraft ? `<button class="btn press" type="button" data-use-draft>${icon("comment")}Use as instructions</button>` : ""}
+    </div>
+    ${parts.join("")}
+  </section>`;
+}
+
+// Human in the loop: continue a finished run with instructions (like "request changes" on a PR).
+function continueCard(m) {
+  if (m.status === "running" || m.status === "unknown") return "";
+  const passed = m.status === "passed";
+  const draft = state.drafts[m.id] ?? "";
+  const placeholder = passed
+    ? "What should change? e.g. Add a dark theme toggle and remember the choice in localStorage."
+    : "What should the fixer do differently? e.g. The ids collide after a delete: generate them with crypto.randomUUID().";
+  return `<section class="card continue-card" data-anim style="--i:5" aria-labelledby="ct-title">
+    <div class="card-head"><h2 class="card-title" id="ct-title">${icon("comment")}${passed ? "Request changes" : "Continue with instructions"}</h2></div>
+    <form id="resume-form" class="new" novalidate>
+      ${state.resumeError ? `<div class="error" role="alert">${esc(state.resumeError)}</div>` : ""}
+      <div class="field">
+        <label for="f-note" class="sr-only">Instructions for the fixer</label>
+        <textarea id="f-note" name="note" rows="3" maxlength="4000" placeholder="${esc(placeholder)}">${esc(draft)}</textarea>
+        <span class="hint-text">The fixer reads this first, together with what the run was stuck on. The checks and hidden tests still have to pass.</span>
+      </div>
+      <div class="resume-row">
+        <div class="field"><label for="f-rounds">Extra fix rounds</label><input id="f-rounds" name="rounds" type="number" inputmode="numeric" min="1" max="10" step="1" value="2"></div>
+        <div class="field"><label for="f-extra">Extra budget in USD</label><input id="f-extra" name="budget" type="number" inputmode="decimal" min="0.1" max="50" step="0.1" value="1"></div>
+        <button class="btn primary press" type="submit">${icon("comment")}Continue run</button>
+      </div>
+    </form>
+  </section>`;
+}
+
+function renderDetail(animate = false) {
+  const d = state.detail;
+  if (!d) return;
+  settle($("#main"));
+  // Runs from before meta.json existed: derive spend from the event log.
+  const m = { ...d.meta, spentUsd: d.meta.spentUsd ?? d.events.filter((e) => e.event === "role").reduce((a, e) => a + e.costUsd, 0) };
+  const title = ((d.task || "").split("\n").find((l) => l.trim()) || "Untitled run").replace(/[`*]/g, "");
+  const budget = m.limits?.budgetUsd;
+  const started = m.startedAt ?? idTime(m.id);
+  const end = m.endedAt || (m.status === "running" ? Date.now() : null);
+  const rounds = d.events.filter((e) => e.event === "iteration").length || d.events.filter((e) => e.event === "role" && !REVIEWERS.has(e.role)).length;
+  const running = m.status === "running";
+  const commit = [...d.events].reverse().find((e) => e.event === "task")?.commit;
+  const hot = budget && m.spentUsd / budget >= 0.8;
+  // Reviewer turns are shown by their "review" event; iterations carry no content.
+  const visible = d.events.map((ev, i) => [ev, i]).filter(([ev]) => ev.event !== "iteration" && !(ev.event === "role" && REVIEWERS.has(ev.role) && ev.ok));
+
+  let body;
+  if (state.tab === "timeline") {
+    body = visible.length
+      ? `<ol class="timeline">${visible.map(([ev, i], n) => renderEvent(ev, i, m.id, n + 5)).join("")}</ol>`
+      : `<div class="empty">${running ? "Starting…" : "No events recorded for this run."}</div>`;
+  } else if (state.tab === "task") {
+    body = `<div class="md">${md(d.task || "(none)")}</div>`;
+  } else {
+    body = `<pre class="doc">${esc({ contract: d.contract, report: d.report }[state.tab] || "(none)")}</pre>`;
+  }
+
+  const tabs = ["timeline", "task", "contract", "report"];
+  $("#main").innerHTML = `
+    <div class="run-head">
+      <div style="flex:1 1 420px;min-width:0">
+        <h1 data-anim style="--i:0">${esc(title)}</h1>
+        <div class="sub" data-anim style="--i:1">Started ${esc(ago(started))} · <span class="mono">${esc(m.id)}</span></div>
+      </div>
+      <div class="kpis">
+        <div data-anim style="--i:1">
+          <div class="kpi-v"><span data-count="${m.spentUsd || 0}" data-fmt="money">${money(m.spentUsd)}</span>${budget ? (hot ? `<span class="chip bad">of ${money(budget)}</span>` : `<span class="counter">of ${money(budget)}</span>`) : ""}</div>
+          <div class="kpi-c">Spent on<br>agent turns</div>
+        </div>
+        <div data-anim style="--i:2">
+          <div class="kpi-v"><span data-count="${rounds}">${rounds}</span>${m.limits ? `<span class="counter">of ${m.limits.maxIterationsPerTask}</span>` : ""}</div>
+          <div class="kpi-c">Fix rounds<br>used</div>
+        </div>
+        <div data-anim style="--i:3">
+          <div class="kpi-v">${end && started ? dur(end - started) : "–"}</div>
+          <div class="kpi-c">Total<br>duration</div>
+        </div>
+      </div>
+    </div>
+    <div class="grid2">
+      ${featured(m, d.events, rounds)}
+      <section class="card where" data-anim style="--i:4" aria-label="Where the code is">
+        ${m.branch ? `<div class="tile"><span class="label">Branch</span><button class="copy press" type="button" data-copy="${esc(m.branch)}"><span class="branch">${icon("git-branch")}${esc(m.branch)}</span><span class="hint">${icon("copy")}<span class="t">Copy</span></span></button></div>` : ""}
+        <div class="tile"><span class="label">Repo</span><button class="copy press" type="button" data-copy="${esc(d.repo)}"><span class="val">${esc(d.repo.split("/").slice(-3).join("/"))}</span><span class="hint">${icon("copy")}<span class="t">Copy path</span></span></button></div>
+        ${commit ? `<div class="tile"><span class="label">Commit</span><button class="copy press" type="button" data-copy="${esc(commit)}"><span class="sha">${icon("git-commit")} ${esc(commit)}</span><span class="hint">${icon("copy")}<span class="t">Copy</span></span></button></div>` : ""}
+      </section>
+    </div>
+    ${tryCard(m, d)}
+    ${diagnosisCard(m, d.events)}
+    ${continueCard(m)}
+    <section class="card timeline-card" data-anim style="--i:6" aria-labelledby="tl-title">
+      <div class="card-head">
+        <h2 class="card-title" id="tl-title">${cap(state.tab)}</h2>
+        <div class="pills small no-scrollbar" id="tabs" role="tablist" aria-label="Run details">
+          <span class="ind" aria-hidden="true"></span>
+          ${tabs.map((t) => `<button class="pill press" role="tab" type="button" id="tab-${t}" aria-controls="panel" data-tab="${t}" aria-selected="${state.tab === t}" tabindex="${state.tab === t ? 0 : -1}">${cap(t)}</button>`).join("")}
+        </div>
+      </div>
+      <div id="panel" role="tabpanel" aria-labelledby="tab-${state.tab}">${body}</div>
+    </section>`;
+
+  state.tabInd = placeIndicator($("#tabs"), state.tabFrom);
+  state.tabFrom = null;
+
+  // Clamp only summaries that are actually long, then offer "Show more".
+  document.querySelectorAll(".md.clamped").forEach((el) => {
+    if (el.scrollHeight <= el.clientHeight + 4) { el.classList.remove("clamped"); return; }
+    el.insertAdjacentHTML("afterend", `<button class="more press" type="button" data-more="${el.dataset.key}" aria-expanded="false">Show more</button>`);
+  });
+  document.querySelectorAll(".md[data-key]:not(.clamped)").forEach((el) => {
+    if (state.expanded.has(el.dataset.key)) el.insertAdjacentHTML("afterend", `<button class="more press" type="button" data-more="${el.dataset.key}" aria-expanded="true">Show less</button>`);
+  });
+
+  if (animate) { enter($("#main")); countUp($("#main")); }
+
+  const live = running ? `Run ${phaseOf(d.events[d.events.length - 1])}` : `Run ${m.status}`;
+  if (live !== state.lastLive) { $("#live").textContent = live; state.lastLive = live; }
+}
+
+function switchTab(t) {
+  if (t === state.tab) return;
+  state.tabFrom = state.tabInd;
+  state.tab = t;
+  renderDetail();
+  enter($("#panel"));
+  $(`#tab-${t}`)?.focus();
+}
+
+$("#main").addEventListener("click", async (e) => {
+  const tab = e.target.closest("[data-tab]");
+  if (tab) return switchTab(tab.dataset.tab);
+  // "Use as instructions": put the diagnosis into the Continue box, ready to finish and send.
+  if (e.target.closest("[data-use-draft]") && state.diagDraft) {
+    const note = $("#f-note");
+    if (!note) return;
+    note.value = note.value.trim() ? `${note.value.trim()}\n\n${state.diagDraft}` : state.diagDraft;
+    state.drafts[state.detail.meta.id] = note.value;
+    grow(note);
+    note.scrollIntoView({ behavior: motionOn() ? "smooth" : "auto", block: "center" });
+    note.focus();
+    note.setSelectionRange(note.value.length, note.value.length);
+    return;
+  }
+  const more = e.target.closest("[data-more]");
+  if (more) {
+    const k = more.dataset.more;
+    state.expanded.has(k) ? state.expanded.delete(k) : state.expanded.add(k);
+    renderDetail();
+    return;
+  }
+  const copy = e.target.closest("[data-copy]");
+  if (copy) {
+    navigator.clipboard?.writeText(copy.dataset.copy);
+    const hint = $(".hint .t", copy) ?? $(".hint", copy), was = hint.textContent;
+    hint.textContent = "Copied";
+    setTimeout(() => (hint.textContent = was), 1200);
+    return;
+  }
+  // Try the app: start / stop the preview, then re-read the run so the card shows the link.
+  const startBtn = e.target.closest("[data-preview-start]");
+  const stopBtn = e.target.closest("[data-preview-stop]");
+  if (startBtn || stopBtn) {
+    const btn = startBtn || stopBtn;
+    btn.disabled = true;
+    if (startBtn) btn.lastChild.textContent = "Starting the app…";
+    state.previewError = "";
+    try {
+      if (startBtn) await api(`/api/runs/${encodeURIComponent(state.detail.meta.id)}/preview`, { method: "POST", body: "{}" });
+      else await api("/api/preview/stop", { method: "POST", body: "{}" });
+    } catch (err) {
+      state.previewError = err.message;
+    }
+    state.detail = await api(`/api/runs/${encodeURIComponent(state.detail.meta.id)}`);
+    renderDetail();
+    $(".try-open")?.focus();
+    return;
+  }
+  if (e.target.id === "stop") {
+    if (!confirm("Stop this run? The current agent turn is killed.")) return;
+    e.target.disabled = true;
+    try { await api(`/api/runs/${encodeURIComponent(state.detail.meta.id)}/stop`, { method: "POST", body: "{}" }); } catch (err) { alert(err.message); }
+    refresh();
+  }
+});
+// Tabs: arrow keys move between tabs (WAI-ARIA tabs pattern).
+$("#main").addEventListener("keydown", (e) => {
+  const tab = e.target.closest?.("[role=tab]");
+  if (!tab || !["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) return;
+  e.preventDefault();
+  const tabs = ["timeline", "task", "contract", "report"];
+  const i = tabs.indexOf(tab.dataset.tab);
+  switchTab(e.key === "Home" ? tabs[0] : e.key === "End" ? tabs[3] : tabs[(i + (e.key === "ArrowRight" ? 1 : 3)) % 4]);
+});
+// Remember which command outputs are open across live refreshes.
+$("#main").addEventListener("toggle", (e) => {
+  const k = e.target.dataset?.key;
+  if (k) e.target.open ? state.open.add(k) : state.open.delete(k);
+}, true);
+
+/* ---------- new run ---------- */
+async function renderNew(error = "", draft = null) {
+  settle($("#main")); // an error re-render keeps the form still; only a fresh open animates (below)
+  state.examples ??= await api("/api/examples").catch(() => []);
+  const ex = state.examples;
+  const v = draft || { task: "", contract: "setup: []\nbuild: []\nchecks: [npm test]\n", example: "", budget: 2, maxIterations: 4, hours: 8 };
+  $("#main").innerHTML = `
+    <h1 class="page-title" data-anim style="--i:0">New run</h1>
+    <section class="card try-card" data-anim style="--i:1;margin-top:32px" aria-labelledby="idea-title">
+      <div class="card-head"><h2 class="card-title" id="idea-title">${icon("comment")}From an idea</h2></div>
+      <form class="new" id="idea-form" novalidate>
+        ${state.ideaError ? `<div class="error" role="alert">${esc(state.ideaError)}</div>` : ""}
+        <div class="field"><label for="f-idea" class="sr-only">Your idea</label>
+          <textarea id="f-idea" name="idea" rows="3" maxlength="4000" placeholder="e.g. A tiny URL shortener: paste a long URL, get a short code; /<code> redirects. Links survive a restart.">${esc(state.ideaDraft || "")}</textarea>
+          <span class="hint-text">Nightshift drafts the task, contract and hidden tests, builds a reference version and plants bugs to test the tests. Then you review and approve. A few minutes; you can leave the page.</span></div>
+        <div class="resume-row">
+          <div class="field"><label for="f-ibudget">Intake budget in USD</label><input id="f-ibudget" name="budget" type="number" inputmode="decimal" min="0.5" max="10" step="0.5" value="2"></div>
+          <button class="btn primary press" type="submit">${icon("play")}Draft it</button>
+        </div>
+      </form>
+    </section>
+    <section class="card" data-anim style="--i:2;margin-top:24px">
+    <div class="card-head"><h2 class="card-title">${icon("tools")}Or write the task yourself</h2></div>
+    <form class="new" id="new-form">
+      ${error ? `<div class="error" role="alert">${esc(error)}</div>` : ""}
+      <input type="hidden" name="example" value="${esc(v.example)}">
+      ${ex.length ? `<div class="field"><span class="lbl">Start from an example</span><div class="chips">${ex.map((x, i) => `<button class="btn press" type="button" data-ex="${i}" aria-pressed="${x.name === v.example}">${esc(x.name)}${x.hiddenTests ? ` <span class="chip blue">${icon("eye")}hidden tests</span>`: ""}</button>`).join("")}</div>
+        <span class="hint-text">Hidden tests come only from an example's <code>acceptance/</code> folder, and stay attached if you edit the contract.</span></div>` : ""}
+      <div class="two">
+        <div class="field"><label for="f-task">Task</label>
+          <textarea id="f-task" name="task" rows="8" required placeholder="What should be built? Describe the behaviour.">${esc(v.task)}</textarea></div>
+        <div class="field"><label for="f-contract">Contract <span class="hint-text mono">contract.yaml</span></label>
+          <textarea id="f-contract" name="contract" rows="8" spellcheck="false" autocapitalize="off" autocorrect="off">${esc(v.contract)}</textarea>
+          <span class="hint-text">The commands that decide pass or fail: <code>setup</code>, <code>build</code>, <code>checks</code>, <code>acceptance</code>, plus <code>has_ui</code>, <code>run</code> and <code>url</code> for UI review.</span></div>
+      </div>
+      <div class="row">
+        <div class="field"><label for="f-budget">Budget in USD</label><input id="f-budget" name="budget" type="number" inputmode="decimal" min="0.1" step="0.1" value="${esc(v.budget)}"></div>
+        <div class="field"><label for="f-iter">Max fix rounds</label><input id="f-iter" name="maxIterations" type="number" inputmode="numeric" min="1" step="1" value="${esc(v.maxIterations)}"></div>
+        <div class="field"><label for="f-hours">Time limit in hours</label><input id="f-hours" name="hours" type="number" inputmode="decimal" min="0.1" step="0.1" value="${esc(v.hours)}"></div>
+      </div>
+      <div class="submit"><button class="btn primary press" type="submit">Start run</button></div>
+    </form></section>`;
+  document.querySelectorAll("#new-form textarea").forEach(grow);
+  if (!error) enter($("#main"));
+}
+// Textareas grow with their content (capped by CSS max-height).
+function grow(t) { t.style.height = "auto"; t.style.height = `${t.scrollHeight + 2}px`; }
+$("#main").addEventListener("input", (e) => {
+  if (e.target.matches("textarea")) grow(e.target);
+  // Keep a half-written Continue note per run, so a refresh or a tab switch never loses it.
+  if (e.target.id === "f-note" && state.detail) {
+    state.drafts[state.detail.meta.id] = e.target.value;
+    // The error was about an empty note; typing answers it.
+    if (state.resumeError) { state.resumeError = ""; $("#resume-form .error")?.remove(); }
+  }
+});
+
+// Continue a finished run with the owner's instructions.
+$("#main").addEventListener("submit", async (e) => {
+  if (e.target.id !== "resume-form") return;
+  e.preventDefault();
+  const id = state.detail.meta.id;
+  const f = Object.fromEntries(new FormData(e.target));
+  if (!String(f.note).trim()) { state.resumeError = "Write what the fixer should do first."; renderDetail(); $("#f-note")?.focus(); return; }
+  const btn = $("button[type=submit]", e.target);
+  btn.disabled = true; btn.lastChild.textContent = "Starting…";
+  try {
+    await api(`/api/runs/${encodeURIComponent(id)}/resume`, { method: "POST", body: JSON.stringify(f) });
+    state.resumeError = ""; delete state.drafts[id];
+    // The CLI flips the run to "running" within a second or two; show it as soon as it does.
+    for (let i = 0; i < 20; i++) {
+      await new Promise((r) => setTimeout(r, 400));
+      state.detail = await api(`/api/runs/${encodeURIComponent(id)}`);
+      if (state.detail.meta.status === "running") break;
+    }
+    state.tab = "timeline";
+    await refresh();
+  } catch (err) {
+    state.resumeError = err.message;
+    renderDetail();
+  }
+});
+
+$("#main").addEventListener("submit", async (e) => {
+  if (e.target.id !== "new-form") return;
+  e.preventDefault();
+  const f = Object.fromEntries(new FormData(e.target));
+  const btn = $("button[type=submit]", e.target);
+  btn.disabled = true; btn.textContent = "Starting…";
+  try {
+    const before = new Set(state.runs.map((r) => r.id));
+    await api("/api/runs", { method: "POST", body: JSON.stringify(f) });
+    // The CLI creates the run folder; wait briefly for it, then open it.
+    for (let i = 0; i < 20; i++) {
+      await new Promise((r) => setTimeout(r, 400));
+      state.runs = await api("/api/runs");
+      const fresh = state.runs.find((r) => !before.has(r.id));
+      if (fresh) { location.hash = `#/run/${fresh.id}`; return; }
+    }
+    location.hash = "#/";
+  } catch (err) {
+    await renderNew(err.message, f);
+  }
+});
+$("#main").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-ex]");
+  if (!b) return;
+  const x = state.examples[+b.dataset.ex];
+  $("#f-task").value = x.task; $("#f-contract").value = x.contract;
+  $("#new-form [name=example]").value = x.name;
+  document.querySelectorAll("[data-ex]").forEach((el) => el.setAttribute("aria-pressed", String(el === b)));
+  document.querySelectorAll("#new-form textarea").forEach(grow);
+});
+
+/* ---------- Intake: idea -> draft -> tested tests -> approve ---------- */
+const DRAFT_BUSY = new Set(["drafting", "reference", "mutants"]);
+const STEPS = [
+  ["drafting", "Draft task, contract and hidden tests"],
+  ["reference", "Build a reference version"],
+  ["mutants", "Plant bugs and check the tests catch them"],
+  ["ready", "Ready for your review"],
+];
+const VERDICT = {
+  trusted: ["passed", "Trusted", "The tests pass on a reference build and catch most planted bugs."],
+  weak: ["blocked", "Weak", "The tests pass on a reference build but miss too many planted bugs. Read what they miss before approving."],
+  disputed: ["failed", "Disputed", "A reference build fails some hidden tests: either a test assumes too much, or the task is unclear. Read those tests before approving."],
+};
+const draftChip = (m) => DRAFT_BUSY.has(m.status) ? `<span class="chip" data-s="running">${icon("dot-fill")}${m.status === "drafting" ? "Drafting" : m.status === "reference" ? "Building reference" : "Planting bugs"}</span>`
+  : m.status === "ready" ? `<span class="chip blue">${icon("eye")}Ready to review</span>`
+  : `<span class="chip" data-s="failed">${icon("x-circle-fill")}${esc(cap(m.status))}</span>`;
+
+function renderIdeas() {
+  const box = $("#ideas");
+  if (!box) return;
+  const { view, id } = route();
+  const list = state.ideaList || [];
+  box.innerHTML = list.length
+    ? `<h3 class="side-h">Ideas</h3>${list.map((m) => `
+      <a class="run-item lift" href="#/draft/${encodeURIComponent(m.id)}" aria-current="${view === "draft" && m.id === id}">
+        <span class="ri-top"><span class="ri-title">${esc(m.title || m.idea)}</span></span>
+        <span class="ri-sub">${draftChip(m)}${esc(ago(m.startedAt))}</span>
+      </a>`).join("")}<hr class="side-sep">`
+    : "";
+}
+
+function stepper(m, d) {
+  const order = STEPS.map(([s]) => s);
+  const reached = d.events.filter((e) => e.event === "stage").length; // stages entered after drafting
+  const at = m.status === "ready" ? 3 : m.status === "failed" ? Math.min(2, reached) : order.indexOf(m.status);
+  const ref = d.report?.reference;
+  const detail = {
+    drafting: d.tests.length ? `${d.tests.length} test file(s)` : "",
+    reference: ref ? (ref.status === "passed" ? `passed in ${ref.iterations} round(s)` : `did not pass`) : "",
+    mutants: d.report && d.report.mutants.length ? `${d.report.caught} of ${d.report.applied} caught` : "",
+    ready: m.status === "ready" ? `spent $${(m.spentUsd || 0).toFixed(2)}` : "",
+  };
+  return `<ol class="steps">${STEPS.map(([s, label], i) => {
+    const st = m.status === "failed" && i === at ? "fail" : i < at || (i === at && m.status === "ready") ? "done" : i === at ? "now" : "todo";
+    const ic = st === "done" ? "check-circle-fill" : st === "fail" ? "x-circle-fill" : st === "now" ? "dot-fill" : "circle-slash";
+    return `<li class="step ${st}">${icon(ic)}<span>${label}${detail[s] ? `<span class="meta"> · ${esc(detail[s])}</span>` : ""}</span></li>`;
+  }).join("")}</ol>`;
+}
+
+function reportCard(r) {
+  const [s, label, text] = VERDICT[r.verdict];
+  const bugs = r.mutants.map((b) => `
+    <li class="bug ${b.outcome}">${icon(b.outcome === "caught" ? "check" : b.outcome === "missed" ? "x" : "circle-slash")}
+      <div><div>${esc(b.description)}</div>
+      <div class="meta">${b.outcome === "caught" ? `caught by: ${esc((b.failedTests || []).join(", ") || "a failing check")}` : b.outcome === "missed" ? "no hidden test noticed this bug" : `not applied: ${esc(b.reason || "")}`}</div></div></li>`).join("");
+  return `
+    <div class="grid2">
+      <section class="feature" data-s="${s}" data-anim style="--i:3">
+        <span class="label">Hidden tests</span>
+        <p class="detail">${esc(text)}</p>
+        <div class="foot"><p class="big">${icon(STATUS_ICON[s])}${label}</p></div>
+      </section>
+      <section class="card" data-anim style="--i:4">
+        <div class="card-head"><h2 class="card-title">${icon("git-commit")}Reference build</h2>
+          <span class="chip" data-s="${r.reference.status === "passed" ? "passed" : "failed"}">${esc(r.reference.status)}</span></div>
+        ${r.reference.status === "passed"
+          ? `<p class="hint-text">A separate build of the task passed every hidden test in ${r.reference.iterations} round(s), so the tests don't demand anything a reasonable build misses.</p>`
+          : `${r.reference.failingTests.length ? `<p class="hint-text">These hidden tests failed on a reasonable build. Check whether they assume too much:</p><ul class="diag-tests">${r.reference.failingTests.map((t) => `<li>${icon("x")}${esc(t)}</li>`).join("")}</ul>` : ""}
+             ${r.reference.failingChecks.length ? `<p class="hint-text">The reference failed its own checks (${esc(r.reference.failingChecks.join(", "))}). The task may be too big or unclear.</p>` : ""}`}
+        <p class="hint-text" style="margin-top:12px">Planted bugs caught: <b>${r.caught}</b> of <b>${r.applied}</b>${r.mutants.length > r.applied ? ` (${r.mutants.length - r.applied} could not be applied)` : ""}.</p>
+      </section>
+    </div>
+    ${r.mutants.length ? `<section class="card" data-anim style="--i:5;margin-top:24px" aria-labelledby="bugs-title">
+      <div class="card-head"><h2 class="card-title" id="bugs-title">${icon("alert")}Planted bugs</h2><span class="counter">${r.caught}/${r.applied}</span></div>
+      <ul class="bugs">${bugs}</ul>
+      ${r.mutants.some((b) => b.outcome === "missed") ? `<p class="diag-note">${icon("alert")}A missed bug is behaviour the hidden tests don't check: a build with that bug would still pass. Approve anyway, or add the behaviour to the task and draft again.</p>` : ""}
+    </section>` : ""}`;
+}
+
+function renderDraft(animate = false) {
+  const d = state.draft;
+  if (!d) return;
+  settle($("#main"));
+  const m = d.meta;
+  const busy = DRAFT_BUSY.has(m.status);
+  const title = m.title || (d.idea || "").split("\n")[0] || "Idea";
+  const r = d.report;
+  $("#main").innerHTML = `
+    <div class="run-head">
+      <div style="flex:1 1 420px;min-width:0">
+        <h1 data-anim style="--i:0">${esc(title)}</h1>
+        <div class="sub" data-anim style="--i:1">Idea · started ${esc(ago(m.startedAt))} · <span class="mono">${money(m.spentUsd)}</span> of ${money(m.budgetUsd)}</div>
+      </div>
+      <div class="head-actions" data-anim style="--i:1">${draftChip(m)}${busy ? `<button class="btn danger press" type="button" data-draft-stop>${icon("stop")}Stop</button>` : ""}</div>
+    </div>
+    <section class="card" data-anim style="--i:2;margin-top:24px">
+      <div class="card-head"><h2 class="card-title">${icon("comment")}Your idea</h2></div>
+      <div class="md">${md(d.idea || "")}</div>
+      ${stepper(m, d)}
+      ${m.status === "failed" ? `<div class="error" role="alert" style="margin-top:12px">${esc(m.error || "The intake failed.")}</div>
+        <div class="try-row" style="margin-top:12px"><button class="btn primary press" type="button" data-draft-retry>${icon("play")}Try again</button></div>` : ""}
+      ${busy ? `<p class="hint-text" style="margin-top:12px">This takes a few minutes. You can leave this page; it keeps going.</p>` : ""}
+    </section>
+    ${r ? reportCard(r) : ""}
+    ${d.assumptions.length ? `<section class="card" data-anim style="--i:6;margin-top:24px">
+      <div class="card-head"><h2 class="card-title">${icon("alert")}Assumptions it made</h2></div>
+      <ul class="assumptions">${d.assumptions.map((a) => `<li>${esc(a)}</li>`).join("")}</ul>
+      <p class="hint-text">If one is wrong, fix it in the task below before approving.</p></section>` : ""}
+    ${m.status === "ready" ? `
+    <section class="card" data-anim style="--i:7;margin-top:24px" aria-labelledby="edit-title">
+      <div class="card-head"><h2 class="card-title" id="edit-title">${icon("tools")}Task and contract</h2></div>
+      <form id="draft-edit" class="new" novalidate>
+        ${state.draftError ? `<div class="error" role="alert">${esc(state.draftError)}</div>` : ""}
+        ${m.edited ? `<p class="diag-note">${icon("alert")}Edited after the checks: the test report above may no longer apply.</p>` : ""}
+        <div class="field"><label for="f-dtask">Task</label><textarea id="f-dtask" name="task" rows="10">${esc(d.task || "")}</textarea></div>
+        <div class="field"><label for="f-dcontract">Contract <span class="hint-text mono">contract.yaml</span></label><textarea id="f-dcontract" name="contract" rows="6" spellcheck="false" autocapitalize="off" autocorrect="off">${esc(d.contract || "")}</textarea></div>
+        <div><button class="btn press" type="submit">${icon("check")}Save changes</button></div>
+      </form>
+    </section>
+    <section class="card" data-anim style="--i:8;margin-top:24px">
+      <div class="card-head"><h2 class="card-title">${icon("eye")}Hidden tests</h2><span class="counter">${d.tests.length}</span></div>
+      <p class="hint-text">The builder never sees these. On a failure, the fixer only learns the names of the failing tests.</p>
+      <div class="cmds">${d.tests.map((t) => `<details class="cmd"><summary><span class="line">${esc(t.file)}</span></summary><pre class="out">${esc(t.content || "")}</pre></details>`).join("")}</div>
+    </section>
+    <section class="card try-card" data-anim style="--i:9;margin-top:24px" aria-labelledby="ap-title">
+      <div class="card-head"><h2 class="card-title" id="ap-title">${icon("play")}Approve and build</h2></div>
+      <form id="draft-approve" class="new" novalidate>
+        <div class="resume-row">
+          <div class="field"><label for="f-abudget">Budget in USD</label><input id="f-abudget" name="budget" type="number" inputmode="decimal" min="0.1" step="0.1" value="3"></div>
+          <div class="field"><label for="f-arounds">Max fix rounds</label><input id="f-arounds" name="maxIterations" type="number" inputmode="numeric" min="1" step="1" value="4"></div>
+          <button class="btn primary press" type="submit">${icon("play")}Approve and start build</button>
+        </div>
+        <p class="hint-text">Starts a normal run with this task, contract and these hidden tests. Watch it on your phone, and continue it if it gets stuck.</p>
+      </form>
+    </section>` : ""}`;
+  document.querySelectorAll("#draft-edit textarea").forEach(grow);
+  if (animate) enter($("#main"));
+}
+
+$("#main").addEventListener("click", async (e) => {
+  if (e.target.closest("[data-draft-stop]")) {
+    if (!confirm("Stop this intake? What it has drafted so far is kept.")) return;
+    try { await api(`/api/drafts/${encodeURIComponent(state.draft.meta.id)}/stop`, { method: "POST", body: "{}" }); } catch (err) { alert(err.message); }
+    return refreshDraft();
+  }
+  if (e.target.closest("[data-draft-retry]")) return submitIdea(state.draft.idea || "", state.draft.meta.budgetUsd || 2);
+});
+
+$("#main").addEventListener("submit", async (e) => {
+  if (e.target.id === "draft-edit") {
+    e.preventDefault();
+    state.draftError = "";
+    try { await api(`/api/drafts/${encodeURIComponent(state.draft.meta.id)}`, { method: "PUT", body: JSON.stringify(Object.fromEntries(new FormData(e.target))) }); }
+    catch (err) { state.draftError = err.message; }
+    state.draft = await api(`/api/drafts/${encodeURIComponent(state.draft.meta.id)}`);
+    return renderDraft();
+  }
+  if (e.target.id === "draft-approve") {
+    e.preventDefault();
+    const btn = $("button[type=submit]", e.target);
+    btn.disabled = true; btn.lastChild.textContent = "Starting the build…";
+    const before = new Set(state.runs.map((r) => r.id));
+    try {
+      await api(`/api/drafts/${encodeURIComponent(state.draft.meta.id)}/approve`, { method: "POST", body: JSON.stringify(Object.fromEntries(new FormData(e.target))) });
+      for (let i = 0; i < 20; i++) {
+        await new Promise((r) => setTimeout(r, 400));
+        state.runs = await api("/api/runs");
+        const fresh = state.runs.find((r) => !before.has(r.id));
+        if (fresh) { location.hash = `#/run/${fresh.id}`; return; }
+      }
+      location.hash = "#/";
+    } catch (err) {
+      state.draftError = err.message;
+      renderDraft();
+    }
+    return;
+  }
+  if (e.target.id === "idea-form") {
+    e.preventDefault();
+    const f = Object.fromEntries(new FormData(e.target));
+    state.ideaDraft = String(f.idea || "");
+    await submitIdea(state.ideaDraft, f.budget);
+  }
+});
+
+async function submitIdea(idea, budget) {
+  const btn = $("#idea-form button[type=submit]");
+  if (btn) { btn.disabled = true; btn.lastChild.textContent = "Starting…"; }
+  state.ideaError = "";
+  const before = new Set((state.ideaList || []).map((m) => m.id));
+  try {
+    await api("/api/drafts", { method: "POST", body: JSON.stringify({ idea, budget }) });
+    for (let i = 0; i < 20; i++) {
+      await new Promise((r) => setTimeout(r, 400));
+      state.ideaList = await api("/api/drafts");
+      const fresh = state.ideaList.find((m) => !before.has(m.id));
+      if (fresh) { state.ideaDraft = ""; location.hash = `#/draft/${fresh.id}`; return; }
+    }
+  } catch (err) {
+    state.ideaError = err.message;
+    if (route().view === "new") renderNew();
+    else alert(err.message);
+  }
+}
+
+async function refreshDraft() {
+  const { id } = route();
+  try {
+    state.draft = await api(`/api/drafts/${encodeURIComponent(id)}`);
+    state.ideaList = await api("/api/drafts");
+    renderIdeas();
+    // Never redraw under someone editing the task, contract or approval settings.
+    if (!document.activeElement?.closest("#draft-edit, #draft-approve")) renderDraft();
+  } catch (err) {
+    console.error(err);
+  }
+}
+
+/* ---------- how-to ---------- */
+function renderHowto() {
+  $("#main").innerHTML = `
+    <h1 class="page-title" data-anim style="--i:0">How to use Nightshift</h1>
+    <section class="card" data-anim style="--i:1;margin-top:32px"><div class="howto">
+    <h2>Start from an idea</h2>
+    <ul>
+      <li>On <b>New run</b>, describe what you want in a sentence or two and tap <b>Draft it</b>.</li>
+      <li>Nightshift drafts a task, a contract and hidden tests, then tests the tests: a separate <b>reference build</b> must pass them, and <b>planted bugs</b> must be caught by them.</li>
+      <li>The result is <b>Trusted</b> (passes the reference, catches most bugs), <b>Weak</b> (misses too many bugs) or <b>Disputed</b> (a reasonable build fails some tests: they may assume too much).</li>
+      <li>Read the assumptions it made, fix the task if one is wrong, then tap <b>Approve and start build</b>.</li>
+      <li>An intake costs about $1 and takes a few minutes. The default cap is $2.</li>
+    </ul>
+
+    <h2>Start a run by hand</h2>
+    <ul>
+      <li>Tap <b>New run</b>.</li>
+      <li>Pick an example, or write your own task and contract.</li>
+      <li>Set the budget, max fix rounds and time limit.</li>
+      <li>Tap <b>Start run</b>. The run keeps going even if you close this page.</li>
+    </ul>
+
+    <h2>Write a good task</h2>
+    <ul>
+      <li>Describe behaviour, not implementation.</li>
+      <li>Name the inputs, outputs, exit codes and edge cases.</li>
+      <li>Say which files must exist, e.g. <code>package.json</code> with a <code>test</code> script.</li>
+      <li>Ask for tests. The contract can only check what the code can be run against.</li>
+      <li>Keep it to one task, about an hour of human work.</li>
+    </ul>
+
+    <h2>Write the contract</h2>
+    <ul>
+      <li><code>setup</code>: install dependencies.</li>
+      <li><code>build</code>: compile or typecheck.</li>
+      <li><code>checks</code>: tests and lint. The builder sees these.</li>
+      <li><code>acceptance</code>: hidden checks, using test files from the example's <code>acceptance/</code> folder (exposed as <code>$NIGHTSHIFT_ACCEPTANCE_DIR</code>). The fixer only sees the names of failing tests.</li>
+      <li><code>has_ui</code>, <code>run</code>, <code>url</code>: start the app and screenshot <code>url</code> for UI review.</li>
+      <li>Exit code <code>0</code> means pass. Nothing else counts.</li>
+      <li>Unknown keys are rejected, so a typo can't silently skip a check.</li>
+    </ul>
+    <pre>setup: [npm install]
+build: [npx tsc --noEmit]
+checks: [npm test]</pre>
+
+    <h2>Read a run</h2>
+    <ul>
+      <li>The <b>Result</b> card says how it went, or what it is doing right now.</li>
+      <li><span class="k" style="--c:var(--accent)">Builder</span>: the first attempt at the task.</li>
+      <li><span class="k" style="--c:var(--warn)">Fixer</span>: a retry, using failed check output and blocking review findings.</li>
+      <li><span class="k">Checks</span>: every contract command and its exit code. Tap a command to see its output.</li>
+      <li><span class="k" style="--c:var(--done)">Code review</span>: runs once checks pass. Only blocking findings send it back to the fixer; minor ones go into the report.</li>
+      <li><span class="k" style="--c:var(--done)">UI review</span>: screenshot review for UI projects. Advisory only, it never blocks.</li>
+    </ul>
+
+    <h2>Statuses</h2>
+    <ul>
+      <li><span class="k" style="--c:var(--accent)">Building, verifying, reviewing, fixing</span>: a live run, and what it is doing now.</li>
+      <li><span class="k" style="--c:var(--success)">Passed</span>: all checks green, committed.</li>
+      <li><span class="k" style="--c:var(--warn)">Blocked</span>: the same failures came back twice, or it ran out of fix rounds.</li>
+      <li><span class="k">Stopped</span>: it hit the budget or time limit, or you stopped it.</li>
+      <li><span class="k" style="--c:var(--bad)">Failed or crashed</span>: a harness error, or the process died, for example when the Mac slept.</li>
+    </ul>
+
+    <h2>Get the code</h2>
+    <ul>
+      <li>Tap <b>Copy path</b> on the run page.</li>
+      <li>Each run is its own git repo in <code>workspace/&lt;name&gt;</code>, on branch <code>harness/&lt;name&gt;</code>.</li>
+      <li>It has no remote, so nothing is ever pushed.</li>
+      <li>Review it with <code>git log -p</code>, then copy or merge what you want.</li>
+    </ul>
+    <pre>cd workspace/&lt;name&gt;/repo   # e.g. workspace/kanban-board-7f3a/repo
+git log --stat</pre>
+
+    <h2>Cost and limits</h2>
+    <ul>
+      <li>The budget is a hard cap. The SDK also enforces it inside each agent turn.</li>
+      <li>The cost of a turn is recorded when it ends, so a run stopped mid-turn under-reports.</li>
+      <li>Runs use your Claude Code login, unless <code>ANTHROPIC_API_KEY</code> is set.</li>
+      <li>Start small: $1 to $2 and 3 fix rounds for a new kind of task.</li>
+    </ul>
+
+    <h2>Safety</h2>
+    <ul>
+      <li>Agents only edit files inside the run's repo.</li>
+      <li>Shell commands run in the macOS sandbox, with network limited to package registries.</li>
+      <li>Your <code>~/.claude</code> rules and settings are not loaded into agents.</li>
+      <li>This page listens on localhost only. Your phone reaches it through <code>npm run remote</code> (Tailscale Serve), which only accepts your Tailscale login.</li>
+      <li>Never use <code>tailscale funnel</code> for it: that would make it public.</li>
+    </ul>
+
+    <h2>Keyboard</h2>
+    <ul>
+      <li><kbd>n</kbd> new run, <kbd>j</kbd> / <kbd>k</kbd> next or previous run, <kbd>?</kbd> this page, <kbd>Esc</kbd> back.</li>
+      <li>Arrow keys switch tabs when a tab is focused.</li>
+    </ul>
+
+    <h2>From the terminal</h2>
+    <ul>
+      <li>Start this dashboard with <code>npm run ui</code>, or <code>npm run remote</code> for your phone. Change the port with <code>NIGHTSHIFT_PORT</code>.</li>
+      <li>Run without the dashboard:</li>
+    </ul>
+    <pre>npx tsx src/cli.ts run --contract contract.yaml --task @task.md --budget 2 --max-iterations 3 --hours 1</pre>
+  </div></section>`;
+  enter($("#main"));
+}
+
+/* ---------- keyboard ---------- */
+document.addEventListener("keydown", (e) => {
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.target.closest("input, textarea")) { if (e.key === "Escape") e.target.blur(); return; }
+  const { view, id } = route();
+  if (e.key === "n") location.hash = "#/new";
+  else if (e.key === "?") location.hash = "#/howto";
+  else if (e.key === "Escape" && view !== "list") location.hash = state.detail && view !== "run" ? `#/run/${state.detail.meta.id}` : "#/";
+  else if ((e.key === "j" || e.key === "k") && state.runs.length) {
+    const i = state.runs.findIndex((r) => r.id === id);
+    const next = state.runs[Math.min(state.runs.length - 1, Math.max(0, i + (e.key === "j" ? 1 : -1)))] ?? state.runs[0];
+    location.hash = `#/run/${next.id}`;
+  } else return;
+  e.preventDefault();
+});
+
+/* ---------- routing and live refresh ---------- */
+let navAt = null;
+function syncNav(view) {
+  const key = view === "run" ? "list" : view === "draft" ? "new" : view;
+  document.querySelectorAll("#nav [data-nav]").forEach((a) => (a.dataset.nav === key ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current")));
+  navAt = placeIndicator($("#nav"), navAt) ?? navAt;
+}
+
+async function refresh() {
+  try {
+    [state.runs, state.ideaList] = await Promise.all([api("/api/runs"), api("/api/drafts")]);
+    renderRuns();
+    renderIdeas();
+    const { view, id } = route();
+    if (view === "run" && id) {
+      state.detail = await api(`/api/runs/${encodeURIComponent(id)}`);
+      // Never redraw under someone typing instructions (another run may be live and polling).
+      if (!document.activeElement?.closest("#resume-form")) renderDetail();
+    }
+  } catch (err) {
+    console.error(err);
+  }
+}
+
+let firstRoute = true;
+async function onRoute() {
+  const { view, id } = route();
+  const shown = (view === "run" || view === "draft") && id ? view : view;
+  document.body.dataset.view = shown;
+  syncNav(shown);
+  [state.runs, state.ideaList] = await Promise.all([api("/api/runs").catch(() => state.runs), api("/api/drafts").catch(() => state.ideaList)]);
+  // The list animates in on first load, and on phones whenever it becomes the screen.
+  renderRuns(firstRoute || (narrow.matches && shown === "list"));
+  renderIdeas();
+  firstRoute = false;
+  window.scrollTo(0, 0);
+  if (view === "new") return renderNew();
+  if (view === "draft" && id) {
+    state.draftError = "";
+    try {
+      state.draft = await api(`/api/drafts/${encodeURIComponent(id)}`);
+      renderDraft(true);
+    } catch (err) {
+      $("#main").innerHTML = `<section class="card"><p class="empty">Could not load this idea: ${esc(err.message)}</p></section>`;
+    }
+    return;
+  }
+  if (view === "howto") return renderHowto();
+  if (view === "run" && id) {
+    if (state.detail?.meta.id !== id) { state.tab = "timeline"; state.open.clear(); state.expanded.clear(); state.tabInd = null; }
+    try {
+      state.detail = await api(`/api/runs/${encodeURIComponent(id)}`);
+      renderDetail(true);
+    } catch (err) {
+      $("#main").innerHTML = `<section class="card"><p class="empty">Could not load this run: ${esc(err.message)}</p></section>`;
+    }
+    return;
+  }
+  // "#/": on a phone the list is its own screen; on desktop open the newest run beside it.
+  if (!narrow.matches && state.runs[0]) location.replace(`#/run/${state.runs[0].id}`);
+  else if (!narrow.matches) { document.body.dataset.view = "new"; syncNav("new"); renderNew(); }
+}
+
+window.addEventListener("hashchange", onRoute);
+narrow.addEventListener("change", onRoute);
+window.addEventListener("resize", () => { navAt = placeIndicator($("#nav")); if ($("#tabs")) state.tabInd = placeIndicator($("#tabs")); });
+document.fonts?.ready.then(() => { navAt = placeIndicator($("#nav")); if ($("#tabs")) state.tabInd = placeIndicator($("#tabs")); });
+onRoute();
+// Poll only while something is running and the page is visible; forms are never re-rendered under the user.
+setInterval(() => {
+  const { view } = route();
+  if (document.hidden) return;
+  // An intake in progress: follow its stages.
+  if (view === "draft") { if (state.draft && DRAFT_BUSY.has(state.draft.meta.status)) refreshDraft(); return; }
+  if (view !== "run" && view !== "list") return;
+  if (state.runs.some((r) => r.status === "running") || (state.ideaList || []).some((m) => DRAFT_BUSY.has(m.status))) refresh();
+}, 2000);
+</script>
+</body>
+</html>

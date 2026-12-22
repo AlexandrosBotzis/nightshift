@@ -1,0 +1,9 @@
+# A small web app. checks are visible to the builder; acceptance tests are hidden.
+# has_ui turns on UI review: the harness starts `run`, waits for `url`, and screenshots it.
+setup: [npm install --no-audit --no-fund]
+build: [node --check server.js, node --check src/board.js, node --check src/app.js]
+checks: [npm test]
+acceptance: ['node --test "$NIGHTSHIFT_ACCEPTANCE_DIR"/*.test.mjs']
+has_ui: true
+run: PORT=4173 npm start
+url: http://localhost:4173
