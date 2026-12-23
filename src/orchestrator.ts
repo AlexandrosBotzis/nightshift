@@ -7,7 +7,7 @@ import { runRole, type RoleRun, type RoleSpec } from "./roles/agent.js";
 import { builder, buildPrompt, fixer, fixPrompt } from "./roles/builder.js";
 import { blocking, parseReview, reviewer, reviewPrompt, uiReviewer, uiReviewPrompt, type Finding, type Review } from "./roles/reviewer.js";
 import { remainingBudget, runStop, taskBlock, type Limits, type StopReason, type TaskBlock } from "./loop/guards.js";
-import { failureSignature, verify, type VerifyResult } from "./verify/runner.js";
+import { failureSignature, hashDir, verify, type VerifyResult } from "./verify/runner.js";
 import { captureScreens } from "./verify/screens.js";
 
 export type TaskStatus = "passed" | "blocked" | "stopped";
@@ -35,6 +35,8 @@ export interface Run {
   repo: string; // created by the harness, no git remote
   branch: string; // harness/<id>
   acceptanceDir: string;
+  // Hash of the hidden tests as approved; every check verifies it (threat model T-06).
+  acceptanceSha256: string;
   limits: Limits;
   startedAt: number;
   spentUsd: number;
@@ -54,6 +56,7 @@ export interface RunMeta {
   endedAt?: number;
   spentUsd: number;
   reason?: string | null;
+  acceptanceSha256?: string; // absent on runs created before the hash existed
 }
 
 export function writeMeta(run: Run, patch: Partial<RunMeta>): void {
@@ -87,8 +90,9 @@ export function createRun(
   writeFileSync(join(repo, ".gitignore"), "node_modules/\ndist/\nbuild/\n.venv/\n__pycache__/\ntarget/\n.env\n");
   git(repo, "add", ".gitignore");
   git(repo, "commit", "-q", "-m", "nightshift: start run");
-  const run = { id, dir, repo, branch, acceptanceDir, limits, startedAt: Date.now(), spentUsd: 0 };
-  writeMeta(run, {});
+  const acceptanceSha256 = hashDir(acceptanceDir);
+  const run = { id, dir, repo, branch, acceptanceDir, acceptanceSha256, limits, startedAt: Date.now(), spentUsd: 0 };
+  writeMeta(run, { acceptanceSha256 });
   return run;
 }
 
@@ -116,8 +120,10 @@ async function agentTurn(run: Run, role: RoleSpec, prompt: string, extraRead: st
 }
 
 async function check(run: Run, contract: Contract): Promise<VerifyResult> {
-  const result = await verify(contract, run.repo, ["setup", "build", "checks", "acceptance"], undefined, {
-    NIGHTSHIFT_ACCEPTANCE_DIR: run.acceptanceDir,
+  const result = await verify(contract, run.repo, {
+    stages: ["setup", "build", "checks", "acceptance"],
+    env: { NIGHTSHIFT_ACCEPTANCE_DIR: run.acceptanceDir },
+    sealed: { dir: run.acceptanceDir, sha256: run.acceptanceSha256 },
   });
   log(run, {
     event: "verify",
@@ -165,12 +171,15 @@ export interface Resume {
 export function loadRun(workspace: string, id: string): Run {
   const dir = join(workspace, id);
   const meta = JSON.parse(readFileSync(join(dir, "meta.json"), "utf8")) as RunMeta;
+  const acceptanceDir = join(dir, "hidden", "acceptance");
   return {
     id,
     dir,
     repo: join(dir, "repo"),
     branch: meta.branch,
-    acceptanceDir: join(dir, "hidden", "acceptance"),
+    acceptanceDir,
+    // Older runs have no recorded hash: seal what is there now (no worse than before).
+    acceptanceSha256: meta.acceptanceSha256 ?? hashDir(acceptanceDir),
     limits: meta.limits,
     startedAt: meta.startedAt,
     spentUsd: meta.spentUsd ?? 0,

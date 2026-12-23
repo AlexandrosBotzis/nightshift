@@ -57,7 +57,7 @@ THE TASK must:
 - For web apps: server.js using node:http, listening on the PORT env var (default 4173), serving index.html and the JS files with correct content types.
 
 THE CONTRACT must be YAML with exactly these keys as relevant:
-setup: [npm install --no-audit --no-fund]
+setup: [npm install --no-audit --no-fund --ignore-scripts]
 build: [node --check <each JS file the task names>]
 checks: [npm test]
 acceptance: ['node --test "$NIGHTSHIFT_ACCEPTANCE_DIR"/*.test.mjs']

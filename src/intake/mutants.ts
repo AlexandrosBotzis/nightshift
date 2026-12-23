@@ -4,7 +4,7 @@ import { join, normalize, sep } from "node:path";
 import { z } from "zod";
 import type { Contract } from "../contract.js";
 import type { RoleSpec } from "../roles/agent.js";
-import { verify } from "../verify/runner.js";
+import { hashDir, verify } from "../verify/runner.js";
 
 // Intake, stage 3: plant realistic bugs in the reference build and see whether the hidden tests
 // catch them. A test suite that passes a correct build AND catches planted bugs is worth trusting.
@@ -94,7 +94,12 @@ export async function runMutant(m: Mutant, referenceRepo: string, contract: Cont
   try {
     cpSync(referenceRepo, copy, { recursive: true });
     writeFileSync(join(copy, rel), text.slice(0, at) + m.replace + text.slice(at + m.find.length));
-    const v = await verify(contract, copy, ["acceptance"], 3 * 60_000, { NIGHTSHIFT_ACCEPTANCE_DIR: acceptanceDir });
+    const v = await verify(contract, copy, {
+      stages: ["acceptance"],
+      timeoutMs: 3 * 60_000,
+      env: { NIGHTSHIFT_ACCEPTANCE_DIR: acceptanceDir },
+      sealed: { dir: acceptanceDir, sha256: hashDir(acceptanceDir) },
+    });
     const failed = v.failures.flatMap((f) => f.failedTests ?? []);
     return v.passed ? { ...base, outcome: "missed" } : { ...base, outcome: "caught", failedTests: failed };
   } finally {

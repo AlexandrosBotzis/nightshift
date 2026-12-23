@@ -1,5 +1,5 @@
 # A small CLI. checks are visible to the builder; acceptance tests are hidden.
-setup: [npm install --no-audit --no-fund]
+setup: [npm install --no-audit --no-fund --ignore-scripts]
 build: [npx tsc --noEmit]
 checks: [npm test]
 acceptance: ['node --test "$NIGHTSHIFT_ACCEPTANCE_DIR"/*.test.mjs']

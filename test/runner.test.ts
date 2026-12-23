@@ -19,14 +19,14 @@ test("passes when all commands exit 0", async () => {
 });
 
 test("kills commands that exceed the timeout", async () => {
-  const v = await verify(parseContract("checks: ['sleep 5']"), tmpdir(), ["checks"], 200);
+  const v = await verify(parseContract("checks: ['sleep 5']"), tmpdir(), { stages: ["checks"], timeoutMs: 200 });
   assert.equal(v.failures[0].exitCode, null);
 });
 
 test("failing test names survive a long assertion dump that the kept output cuts", async () => {
   // Reproduces the kanban run: one `not ok` line, then a huge dump pushes it out of the tail.
   const script = `console.log("ok 1 - fine"); console.log("not ok 2 - the page loads with all three columns"); console.log("x".repeat(20000)); console.log("# fail 1"); process.exitCode = 1`;
-  const v = await verify(parseContract(`checks: ['node -e ${JSON.stringify(script)}']`), tmpdir(), ["checks"]);
+  const v = await verify(parseContract(`checks: ['node -e ${JSON.stringify(script)}']`), tmpdir(), { stages: ["checks"] });
   const f = v.failures[0];
   assert.deepEqual(f.failedTests, ["the page loads with all three columns"]);
   assert.match(f.output, /characters omitted/);

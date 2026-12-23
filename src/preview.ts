@@ -1,3 +1,4 @@
+import { childEnv } from "./env.js";
 import { spawn, type ChildProcess } from "node:child_process";
 import { request, type IncomingMessage, type ServerResponse } from "node:http";
 import { waitForUrl } from "./verify/screens.js";
@@ -50,7 +51,7 @@ export async function startPreview(id: string, repo: string, runCommand: string,
   const target = new URL(url);
   // If something already answers there (say, the app started by hand), the link would show the wrong app.
   if (await responds(target)) throw new Error(`port ${target.port || 80} is already in use: stop whatever runs there, then try again`);
-  const child = spawn(runCommand, { cwd: repo, shell: true, detached: true, stdio: "ignore", env: { ...process.env, CI: "1" } });
+  const child = spawn(runCommand, { cwd: repo, shell: true, detached: true, stdio: "ignore", env: childEnv() });
   try {
     await waitForUrl(url, child, START_TIMEOUT_MS);
   } catch (err) {

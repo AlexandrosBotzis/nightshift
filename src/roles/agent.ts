@@ -1,4 +1,5 @@
 import { query, type Options } from "@anthropic-ai/claude-agent-sdk";
+import { agentEnv } from "../env.js";
 
 export const MODEL = process.env.NIGHTSHIFT_MODEL ?? "claude-sonnet-5-5";
 
@@ -47,6 +48,7 @@ export async function runRole(spec: RoleSpec, prompt: string, cwd: string, budge
     maxTurns: spec.maxTurns,
     maxBudgetUsd: budgetUsd,
     settingSources: [], // do not inherit the owner's ~/.claude rules or project settings
+    env: agentEnv(), // replaces the environment entirely: no owner secrets (T-08)
     // Two layers for hidden paths: Read deny rules cover Read/Grep/Glob,
     // sandbox denyRead covers anything a Bash command tries (cat, cp, node -e ...).
     settings: { permissions: { deny: isolation.hidden.flatMap((p) => [`Read(${abs(p)})`, `Read(${abs(p)}/**)`]) } },

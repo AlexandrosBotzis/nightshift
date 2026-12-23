@@ -1,3 +1,4 @@
+import { childEnv } from "../env.js";
 import { spawn, type ChildProcess } from "node:child_process";
 import { existsSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
@@ -38,7 +39,7 @@ export async function captureScreens(runCommand: string, url: string, cwd: strin
   mkdirSync(outDir, { recursive: true });
 
   // Own process group, so stopping it also stops whatever the run script spawns (vite, next, ...).
-  const app = spawn(runCommand, { cwd, shell: true, detached: true, stdio: "ignore", env: { ...process.env, CI: "1" } });
+  const app = spawn(runCommand, { cwd, shell: true, detached: true, stdio: "ignore", env: childEnv() });
   const browser = await chromium.launch({ executablePath: CHROME, headless: true }).catch((err) => err as Error);
   try {
     if (browser instanceof Error) throw browser;

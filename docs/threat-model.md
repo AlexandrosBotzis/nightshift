@@ -77,14 +77,14 @@ Score = impact x likelihood (1-25). STRIDE: **S**poofing, **T**ampering, **R**ep
 | ID | Threat | STRIDE | Score | Status |
 |---|---|---|---|---|
 | T-01 | Agent code runs as the owner during checks and previews | E | 15 | Open |
-| T-02 | Package install scripts run on the host | E | 10 | Open |
+| T-02 | Package install scripts run on the host | E | 10 | Partial: scripts off; package code still runs when imported |
 | T-03 | Task and code sent to the model provider | I | 10 | Accepted |
 | T-04 | No record of who approved what | R | 9 | Open |
 | T-05 | Weak hidden tests give a false "Trusted" | T | 9 | Partial |
-| T-06 | Code under test edits the hidden tests | T | 8 | Open |
+| T-06 | Code under test edits the hidden tests | T | 8 | Mitigated: hashed at creation, checked before and after every check |
 | T-07 | Prompt injection via repo content | T, E | 8 | Partial |
-| T-08 | Agents inherit the owner's secrets | I | 8 | Open |
-| T-09 | DNS rebinding or local process hits :4400 | S, D | 6 | Partial |
+| T-08 | Agents inherit the owner's secrets | I | 8 | Mitigated: allowlisted environment; the agent's own login is the only credential passed |
+| T-09 | DNS rebinding or local process hits :4400 | S, D | 6 | Partial: rebinding blocked by Host check; a local process still needs a token |
 | T-10 | Runaway spend across many runs | D | 6 | Partial |
 | T-11 | Agent code exhausts CPU, memory or disk | D | 6 | Partial |
 | T-12 | A stranger reaches the dashboard or preview | S | 4 | Mitigated |
@@ -93,14 +93,14 @@ Score = impact x likelihood (1-25). STRIDE: **S**poofing, **T**ampering, **R**ep
 | T-15 | Agent work pushed or published | I | 3 | Mitigated |
 | T-16 | Preview app reads the owner's identity | I | 2 | Mitigated |
 
-## Fixes, in order
+## Fixes
 
+Done (2026-12-23): T-02 install scripts off, T-06 hidden-test hashes, T-08 clean environment, T-09 Host check. Tests in `test/security.test.ts`.
+
+Next, in order:
 1. **T-01** Run checks and previews in a container (milestone 4).
-2. **T-02** `npm install --ignore-scripts`.
-3. **T-08** Pass agents a minimal environment, not the owner's.
-4. **T-06** Hash hidden tests before and after each check.
-5. **T-04** Record approver, time and file hashes; verify at run start.
-6. **T-09** Allow only known `Host` headers on the local API.
+2. **T-04** Record approver, time and file hashes; verify at run start.
+3. **T-09** A local API token, for other processes on the Mac.
 
 ## Assumptions
 

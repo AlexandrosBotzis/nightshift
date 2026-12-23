@@ -150,7 +150,7 @@ async function resumeCmd(values: Record<string, string | undefined>): Promise<nu
     maxIterationsPerTask: resume.priorIterations + rounds,
     wallClockMs: hours * 3_600_000,
   };
-  writeMeta(run, { status: "running", pid: process.pid, reason: null, endedAt: undefined, limits: run.limits });
+  writeMeta(run, { status: "running", pid: process.pid, reason: null, endedAt: undefined, limits: run.limits, acceptanceSha256: run.acceptanceSha256 });
   console.log(`resume ${id}: +${rounds} rounds, +$${extraBudget}`);
   return execute(run, contract, task, resume);
 }

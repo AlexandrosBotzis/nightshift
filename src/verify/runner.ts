@@ -1,5 +1,9 @@
 import { spawn } from "node:child_process";
+import { createHash } from "node:crypto";
+import { readdirSync, readFileSync } from "node:fs";
+import { join, relative } from "node:path";
 import type { Contract } from "../contract.js";
+import { childEnv } from "../env.js";
 
 export type Stage = "setup" | "build" | "checks" | "acceptance";
 
@@ -76,10 +80,9 @@ export class OutputCapture {
 function runCommand(stage: Stage, command: string, cwd: string, timeoutMs: number, env: Record<string, string>): Promise<CommandResult> {
   const started = Date.now();
   return new Promise((resolve) => {
-    // NODE_TEST_CONTEXT leaks in when the harness itself runs under `node --test`; a nested
-    // `node --test` then reports to that parent and exits 0, so every check would silently pass.
-    const { NODE_TEST_CONTEXT: _leak, ...clean } = process.env;
-    const child = spawn(command, { cwd, shell: true, env: { ...clean, CI: "1", ...env } });
+    // childEnv is an allowlist: no owner secrets, and no NODE_TEST_CONTEXT (a nested `node --test`
+    // would report to the harness's own test run and exit 0, so every check would silently pass).
+    const child = spawn(command, { cwd, shell: true, env: childEnv(env) });
     const out = new OutputCapture();
     child.stdout.on("data", (c: Buffer) => out.push(c.toString()));
     child.stderr.on("data", (c: Buffer) => out.push(c.toString()));
@@ -99,15 +102,39 @@ function runCommand(stage: Stage, command: string, cwd: string, timeoutMs: numbe
   });
 }
 
+/** SHA-256 over every file's relative path and content, in a stable order. */
+export function hashDir(dir: string): string {
+  const hash = createHash("sha256");
+  const files = (readdirSync(dir, { recursive: true, withFileTypes: true }) as import("node:fs").Dirent[])
+    .filter((d) => d.isFile())
+    .map((d) => join(d.parentPath, d.name))
+    .sort();
+  for (const file of files) hash.update(relative(dir, file)).update("\0").update(readFileSync(file)).update("\0");
+  return hash.digest("hex");
+}
+
+export class TamperError extends Error {}
+
+export interface VerifyOptions {
+  stages?: Stage[];
+  timeoutMs?: number;
+  env?: Record<string, string>;
+  // Hidden tests the code under test must not change (T-06). Checked before and after the
+  // commands run, because those commands run agent-written code on the host.
+  sealed?: { dir: string; sha256: string };
+}
+
+function assertSealed(sealed: VerifyOptions["sealed"], when: string): void {
+  if (sealed && hashDir(sealed.dir) !== sealed.sha256) {
+    throw new TamperError(`hidden tests changed ${when} the checks: stopping, the result cannot be trusted`);
+  }
+}
+
 // Deterministic verification. Exit codes decide; no agent is asked whether it is done.
 // Stops at the first failing stage: later stages are meaningless if the build is broken.
-export async function verify(
-  contract: Contract,
-  cwd: string,
-  stages: Stage[] = ["build", "checks", "acceptance"],
-  timeoutMs = 10 * 60_000,
-  env: Record<string, string> = {},
-): Promise<VerifyResult> {
+export async function verify(contract: Contract, cwd: string, options: VerifyOptions = {}): Promise<VerifyResult> {
+  const { stages = ["build", "checks", "acceptance"], timeoutMs = 10 * 60_000, env = {}, sealed } = options;
+  assertSealed(sealed, "before");
   const results: CommandResult[] = [];
   for (const stage of stages) {
     for (const command of contract[stage]) {
@@ -115,6 +142,7 @@ export async function verify(
     }
     if (results.some((r) => r.exitCode !== 0)) break;
   }
+  assertSealed(sealed, "during");
   const failures = results.filter((r) => r.exitCode !== 0);
   return { passed: failures.length === 0, results, failures };
 }

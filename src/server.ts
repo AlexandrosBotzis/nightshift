@@ -399,8 +399,18 @@ function handle(req: IncomingMessage, res: ServerResponse): void {
   });
 }
 
-// Local listener: the browser on this Mac. Trusted, as before.
-createServer(handle).listen(PORT, HOST, () => console.log(`nightshift ui: http://${HOST}:${PORT}`));
+// Local listeners answer only to their own address. A web page that rebinds its domain to
+// 127.0.0.1 (DNS rebinding) still sends its own Host header, so it gets 403 (threat model T-09).
+const onlyLocalHost = (port: number, next: (req: IncomingMessage, res: ServerResponse) => void) => {
+  const allowed = new Set([`127.0.0.1:${port}`, `localhost:${port}`]);
+  return (req: IncomingMessage, res: ServerResponse) => {
+    if (!allowed.has(String(req.headers.host ?? "").toLowerCase())) return send(res, 403, { error: "forbidden host" });
+    next(req, res);
+  };
+};
+
+// Local listener: the browser on this Mac.
+createServer(onlyLocalHost(PORT, handle)).listen(PORT, HOST, () => console.log(`nightshift ui: http://${HOST}:${PORT}`));
 
 // Remote listener: the only port `tailscale serve` points at (see scripts/remote.sh).
 // Tailscale Serve sets Tailscale-User-Login and strips client-sent copies; Funnel (public)
@@ -416,7 +426,7 @@ if (ALLOWED_USER) {
 }
 
 // "Try the app" proxies: same split as the dashboard. Local for this Mac; identity-checked for the phone.
-createServer(proxy).listen(PREVIEW_PORT, HOST, () => console.log(`app preview: http://${HOST}:${PREVIEW_PORT}`));
+createServer(onlyLocalHost(PREVIEW_PORT, proxy)).listen(PREVIEW_PORT, HOST, () => console.log(`app preview: http://${HOST}:${PREVIEW_PORT}`));
 if (ALLOWED_USER) {
   createServer(onlyOwner(proxy)).listen(PREVIEW_REMOTE_PORT, HOST, () => console.log(`app preview remote (tailscale :${PREVIEW_TS_PORT}): http://${HOST}:${PREVIEW_REMOTE_PORT}`));
 }

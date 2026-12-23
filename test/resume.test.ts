@@ -10,7 +10,7 @@ const limits = { budgetUsd: 1, wallClockMs: 1, maxIterationsPerTask: 1 };
 function runWithLog(events: object[]): Run {
   const dir = mkdtempSync(join(tmpdir(), "ns-resume-"));
   writeFileSync(join(dir, "log.jsonl"), events.map((e) => JSON.stringify(e)).join("\n") + "\n");
-  return { id: "x", dir, repo: join(dir, "repo"), branch: "b", acceptanceDir: join(dir, "hidden"), limits, startedAt: 0, spentUsd: 0 };
+  return { id: "x", dir, repo: join(dir, "repo"), branch: "b", acceptanceDir: join(dir, "hidden"), acceptanceSha256: "", limits, startedAt: 0, spentUsd: 0 };
 }
 const verify = (passed: boolean, results: object[]) => ({ event: "verify", passed, results });
 
