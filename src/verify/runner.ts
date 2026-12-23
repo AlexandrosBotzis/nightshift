@@ -72,7 +72,10 @@ export class OutputCapture {
   }
 
   failedTests(): string[] {
-    if (this.partial) this.scan(this.partial), (this.partial = "");
+    if (this.partial) {
+      this.scan(this.partial);
+      this.partial = "";
+    }
     return [...this.names];
   }
 }
